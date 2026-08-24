@@ -450,3 +450,38 @@ if (portal.includes(OPEN) && portal.includes(CLOSE)) {
 } else {
   console.log('  portal seed      SKIPPED — markers not found in index.html');
 }
+
+/* =========================================================================
+   ICON CHECK
+
+   Icons are looked up by name, from code and from content rows alike, and
+   a name that does not exist resolves to undefined. Concatenated into a
+   template string that becomes the literal word "undefined" on the page —
+   which is exactly how ICON.info shipped to the member area unnoticed.
+
+   Cheap to check, so it is checked on every build rather than trusted.
+   ========================================================================= */
+{
+  const iconNames = new Set(Object.keys(R.ICON));
+  const problems = [];
+
+  const renderSrc = readFileSync(join(SITE, 'assets', 'js', 'cfi-render.js'), 'utf8');
+  for (const m of renderSrc.matchAll(/\bICON\.([a-zA-Z_][a-zA-Z0-9_]*)/g)) {
+    if (!iconNames.has(m[1])) problems.push(`cfi-render.js references ICON.${m[1]}, which does not exist`);
+  }
+
+  /* Content rows name an icon as a string. A typo there is silent too —
+     the block simply renders without one. */
+  for (const row of collections.pageSections) {
+    if (row.icon && !iconNames.has(row.icon))
+      problems.push(`page section "${row.title}" asks for icon "${row.icon}", which does not exist`);
+  }
+
+  if (problems.length) {
+    console.error('\n  ICON PROBLEMS');
+    problems.forEach(p => console.error('   ! ' + p));
+    process.exitCode = 1;
+  } else {
+    console.log('  icons           ', iconNames.size, 'defined, every reference resolves');
+  }
+}
