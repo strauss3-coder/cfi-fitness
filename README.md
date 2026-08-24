@@ -146,19 +146,22 @@ and everything else still works — there is simply no member area.
 
 ### 8. Connect the website
 
-Open `cfi-website/assets/js/cfi-supabase.js` and paste your two values into the
-empty lines near the top:
+Open `cfi-website/assets/js/cfi-config.js` and fill in the two blanks:
 
 ```js
-var SUPABASE_URL = 'https://yourproject.supabase.co';
-var SUPABASE_KEY = 'sb_publishable_...';
+window.CFI_CONFIG = {
+  url: 'https://yourproject.supabase.co',
+  key: 'sb_publishable_...'
+};
 ```
 
-The portal has these ready to copy under **Database → Connect your website to
-this database**.
+The portal will hand you that file ready-made: **Database → Connect your
+website to this database → Download the whole file**. Drop it in and upload.
 
-Until you do this the website works perfectly — it simply shows its built-in
-copy of the content instead of following the portal.
+**Until you do this, three things do not work:** the website does not follow
+your portal, the contact form does not reach your inbox, and the member area
+cannot sign anybody in. Everything else works — the site shows its built-in
+copy of the content.
 
 ---
 

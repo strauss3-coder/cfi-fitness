@@ -11246,14 +11246,16 @@ Portal.register({
     <div style="height:14px"></div>
     ${H.card('Connect your website to this database','The one edit your website needs',`
       <div class="grid" style="gap:12px">
-        ${H.where('Open <b>cfi-website/assets/js/cfi-supabase.js</b> and paste these two lines '+
-          'over the empty ones near the top. Until you do, your website keeps showing its built-in '+
-          'copy of the content and stops following this portal.')}
+        ${H.where('Open <b>cfi-website/assets/js/cfi-config.js</b> and paste this over what is '+
+          'in it. Until you do, your website shows its built-in copy of the content and three '+
+          'things do not work: it does not follow this portal, the contact form does not reach '+
+          'your inbox, and the member area cannot sign anybody in.')}
         <pre class="code" id="siteSnippet">${U.esc(
-          "var SUPABASE_URL = '" + (cfg.url || 'https://yourproject.supabase.co') + "';\n" +
-          "var SUPABASE_KEY = '" + (cfg.key || 'sb_publishable_...') + "';")}</pre>
+          "url: '" + (cfg.url || 'https://yourproject.supabase.co') + "',\n" +
+          "key: '" + (cfg.key || 'sb_publishable_...') + "'")}</pre>
         <div class="row">
-          <button class="btn" data-act="copysite" ${Cloud.on?'':'disabled'}>${ICON.copy} Copy those two lines</button>
+          <button class="btn btn-pri" data-act="copysite" ${Cloud.on?'':'disabled'}>${ICON.copy} Copy it</button>
+          <button class="btn" data-act="dlsite" ${Cloud.on?'':'disabled'}>${ICON.download} Download the whole file</button>
           ${Cloud.on?'':`<span class="chip warn">Connect this portal first</span>`}
         </div>
       </div>`)}
@@ -11365,10 +11367,34 @@ Portal.register({
       }catch(ex){ UI.toast('err','Could not reload',ex.message); }
     });
 
+    /* Same shape as the file that ships, including the guard: a filled-in
+       file wins, a blank one steps aside. */
+    const configBody = ()=>
+      "(function (w) {\n" +
+      "  var settings = {\n" +
+      "    url: '" + Cloud.cfg.url + "',\n" +
+      "    key: '" + Cloud.cfg.key + "'\n" +
+      "  };\n" +
+      "  if (settings.url && settings.key) w.CFI_CONFIG = settings;\n" +
+      "  else w.CFI_CONFIG = w.CFI_CONFIG || settings;\n" +
+      "})(window);\n";
+
     U.on(root,'click','[data-act="copysite"]',()=>{
       if(!Cloud.on) return UI.toast('warn','Connect this portal first','');
-      U.copy("var SUPABASE_URL = '"+Cloud.cfg.url+"';\nvar SUPABASE_KEY = '"+Cloud.cfg.key+"';");
-      UI.toast('ok','Copied','Paste them near the top of cfi-website/assets/js/cfi-supabase.js.');
+      U.copy(configBody());
+      UI.toast('ok','Copied','Paste it into cfi-website/assets/js/cfi-config.js.');
+    });
+
+    /* The whole file, ready to drop in, so there is nothing to paste into
+       the right place and nothing to accidentally delete. */
+    U.on(root,'click','[data-act="dlsite"]',()=>{
+      if(!Cloud.on) return UI.toast('warn','Connect this portal first','');
+      const header = '/**\n * cfi-config.js - connects this website to your portal.\n *\n' +
+        ' * Generated from the ' + BUSINESS.name + ' portal on ' + U.dateTime(Date.now()) + '.\n' +
+        ' * The key below is the publishable one, which is designed to sit in\n' +
+        ' * public website source. Never put the service_role key here.\n */\n';
+      U.save('cfi-config.js', header + configBody(), 'application/javascript');
+      UI.toast('ok','Downloaded','Replace cfi-website/assets/js/cfi-config.js with it, then upload.');
     });
 
     U.on(root,'click','[data-act="backup"]',()=>{

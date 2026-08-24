@@ -303,9 +303,11 @@ ${R.render(store, page, {})}
 
   <div id="siteFooter">${R.footer(ctx)}</div>
 
-  <!-- Order matters: the snapshot, then the live connection, then the
-       renderers, then the glue that puts them together. All deferred, so
-       they run in this order after the document has parsed. -->
+  <!-- Order matters: your keys, then the snapshot, then the live
+       connection, then the renderers, then the glue that puts them
+       together. All deferred, so they run in this order after the
+       document has parsed. -->
+  <script src="assets/js/cfi-config.js" defer></script>
   <script src="assets/js/cfi-data.js" defer></script>
   <script src="assets/js/cfi-supabase.js" defer></script>
   <script src="assets/js/cfi-render.js" defer></script>
