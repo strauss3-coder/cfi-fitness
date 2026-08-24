@@ -1465,11 +1465,15 @@ const U = {
      the website folder, not to this file, so it has to be resolved before
      a thumbnail will load here.
 
-     The portal ships in the folder above the website, so locally - opened
-     from the filesystem, or served from the project folder - the site
-     folder is simply prefixed. Deployed on its own, there is no local
-     copy to point at, so it resolves against the live site instead, which
-     is what makes the portal work from a phone.
+     The portal ships in the folder above the website, so the relative path
+     is tried first: it is right when the file is double-clicked off the
+     desktop, right when the project folder is served locally, and right
+     when both are deployed together, which is every normal case.
+
+     It is wrong only when the portal is hosted somewhere the website is
+     not. Rather than guess which of those it is, every thumbnail carries
+     U.imgFallback() and swaps itself to the live site if the relative
+     path 404s - so both layouts work without a setting to get wrong.
 
      Uploads (https://, data:, blob:) are already absolute and pass
      straight through. */
@@ -1477,11 +1481,13 @@ const U = {
     if(!u) return '';
     const s = String(u);
     if(/^(https?:|data:|blob:|\/\/)/i.test(s)) return s;
-    const rel = s.replace(/^\/+/,'');
-    const local = location.protocol === 'file:' ||
-      /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-    if(local) return BUSINESS.siteFolder + '/' + rel;
-    return BUSINESS.website.replace(/\/+$/,'') + '/' + rel;
+    return BUSINESS.siteFolder + '/' + s.replace(/^\/+/,'');
+  },
+
+  /* The live address of a site file, used when the relative one fails. */
+  mediaRemote(u){
+    const site = ((Store.data && Store.data.business) || {}).website || BUSINESS.website;
+    return String(site).replace(/\/+$/,'') + '/' + String(u).replace(/^\/+/,'');
   },
   /* Digits only, with a leading 0 turned into South Africa's country code.
      Every wa.me link in the portal is built from this. */
@@ -12026,6 +12032,18 @@ const Shell = {
     Store.on('*',()=>Router.paintBadges());
   }
 };
+
+/* A thumbnail whose relative path 404s is retried against the live site
+   once, then left alone. Registered in the capture phase because image
+   load errors do not bubble. */
+document.addEventListener('error',e=>{
+  const img = e.target;
+  if(!img || img.tagName!=='IMG' || img.dataset.fallbackTried) return;
+  const src = img.getAttribute('src')||'';
+  if(src.indexOf(BUSINESS.siteFolder+'/')!==0) return;
+  img.dataset.fallbackTried = '1';
+  img.src = U.mediaRemote(src.slice(BUSINESS.siteFolder.length+1));
+},true);
 
 /* ==================================================================
    BOOT
