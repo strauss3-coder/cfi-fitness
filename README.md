@@ -1,5 +1,20 @@
 # CrossFit Indefinite
 
+**Live now**
+
+| | |
+|---|---|
+| Portal | https://strauss3-coder.github.io/cfi-fitness/ |
+| Website | https://strauss3-coder.github.io/cfi-fitness/cfi-website/ |
+| Member area | https://strauss3-coder.github.io/cfi-fitness/cfi-website/account.html |
+
+Served by GitHub Pages from `main`. Push to `main` and it redeploys in a
+minute or two. The website URL is a staging address — every page's canonical
+link still points at the real domain, so this copy will not be indexed as a
+duplicate of it.
+
+---
+
 Two applications and two kinds of login, sharing one database.
 
 | | |
@@ -280,11 +295,16 @@ Two things to do once it is up:
 2. Re-run `node tools/build.mjs` so `sitemap.xml` and the canonical links carry
    that address, and upload again.
 
-**Keep the portal off the public web.** It ships with `noindex` and a
-`robots.txt`, but the simplest protection is not to upload it at all — it works
-by double-clicking the file. If you do host it, put it somewhere unguessable.
-Row level security means a stranger who finds it still cannot change anything
-without an account on the owner allowlist.
+**The portal is on the public web.** That is deliberate — it is how you open it
+from a phone. It carries `noindex, nofollow` so it stays out of search, and
+anyone who finds the address sees a sign-in screen and nothing else: the
+project URL and key are not in the file, and every write checks the owner
+allowlist inside the database. Someone who found it could not read a single
+row, let alone change one.
+
+If you would rather it were not reachable at all, make the repository private
+(`gh repo edit --visibility private`) and open `index.html` from your desktop
+instead. It works exactly the same either way.
 
 ---
 
