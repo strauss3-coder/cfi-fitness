@@ -11585,12 +11585,34 @@ const Shell = {
   role:'owner',
 
   /* Where the member area is, from wherever this file happens to be open.
-     Double-clicked off the desktop the website sits beside it; hosted
-     somewhere, it is at the live address the owner set. */
+
+     The website ships beside the portal, so the relative path is right in
+     every normal case: double-clicked off the desktop, served locally, or
+     deployed together. It is wrong only when the portal is hosted
+     somewhere the website is not, and rather than guess by sniffing the
+     hostname - which is what sent this button to a domain that did not
+     exist yet - checkMemberUrl() asks whether the relative one is really
+     there and swaps it for the live address if it is not. */
   memberUrl(){
+    return BUSINESS.siteFolder + '/account.html';
+  },
+
+  memberUrlRemote(){
     const site = ((Store.data && Store.data.business) || {}).website || BUSINESS.website;
-    if(location.protocol === 'file:') return BUSINESS.siteFolder + '/account.html';
     return String(site).replace(/\/+$/,'') + '/account.html';
+  },
+
+  /* file:// cannot be probed with fetch, and does not need to be: a
+     relative path beside a file that opened is a file that exists. */
+  async checkMemberUrl(){
+    const go = U.el('#memberGo');
+    if(!go || location.protocol === 'file:') return;
+    try{
+      const res = await fetch(Shell.memberUrl(),{ method:'HEAD' });
+      if(!res.ok) go.href = Shell.memberUrlRemote();
+    }catch(e){
+      go.href = Shell.memberUrlRemote();
+    }
   },
 
   /* Owner shows the sign-in form. Member shows the way to the right page,
@@ -11618,7 +11640,7 @@ const Shell = {
     });
     if(!member) Shell.paintLogin();
     const go = U.el('#memberGo');
-    if(go) go.href = Shell.memberUrl();
+    if(go){ go.href = Shell.memberUrl(); if(member) Shell.checkMemberUrl(); }
   },
 
 
