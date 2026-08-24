@@ -293,6 +293,13 @@
       });
     },
 
+    /* Adopt a session handed over in a URL — how Supabase returns from a
+       password reset or a magic link. */
+    adoptSession: function (s) {
+      saveSession({ access_token: s.access_token, refresh_token: s.refresh_token || '',
+                    email: s.email || '', at: Date.now() });
+    },
+
     signOut: function () {
       var had = session;
       saveSession(null);

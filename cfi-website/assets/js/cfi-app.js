@@ -408,6 +408,82 @@
 
     var mode = 'in';
 
+    /* A password reset link from Supabase comes back to the site with the
+       session in the URL hash, not as a normal sign-in:
+
+         #access_token=...&refresh_token=...&type=recovery
+
+       Nothing was reading that, so every reset link — a member's and the
+       owner's alike — landed on a page that looked blank because it had
+       no idea a reset was in progress. This reads it, adopts the session
+       the link carries, and asks for the new password. */
+    function hashParams() {
+      var out = {};
+      (location.hash || '').replace(/^#/, '').split('&').filter(Boolean).forEach(function (pair) {
+        var bits = pair.split('=');
+        out[decodeURIComponent(bits[0])] = decodeURIComponent((bits[1] || '').replace(/\+/g, ' '));
+      });
+      return out;
+    }
+
+    function clearHash() {
+      try { history.replaceState(null, '', location.pathname + location.search); }
+      catch (e) { location.hash = ''; }
+    }
+
+    function paintRecovery(hash) {
+      root.innerHTML =
+        '<section class="section"><div class="wrap"><div class="acc-card">' +
+          '<div class="acc-head"><h1>Choose a new password</h1>' +
+            '<p>You followed a reset link. Set a new password and you are back in.</p></div>' +
+          '<form class="form" id="accReset" novalidate>' +
+            '<div class="field"><label for="rsPass">New password</label>' +
+              '<input class="input" id="rsPass" type="password" autocomplete="new-password">' +
+              '<span class="form-note">At least eight characters.</span></div>' +
+            '<div class="field"><label for="rsPass2">Type it again</label>' +
+              '<input class="input" id="rsPass2" type="password" autocomplete="new-password"></div>' +
+            '<div class="form-status" id="rsStatus" role="status" aria-live="polite"></div>' +
+            '<button class="btn btn-primary btn-lg btn-block" type="submit">Save the new password</button>' +
+          '</form>' +
+        '</div></div></section>';
+      wireReveal();
+
+      var form = $('#accReset', root);
+      var box = $('#rsStatus', root);
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var a = $('#rsPass').value, bb = $('#rsPass2').value;
+        var say = function (t, tone) { box.className = 'form-status on ' + tone; box.textContent = t; };
+        if (a.length < 8) return say('Use at least eight characters.', 'err');
+        if (a !== bb) return say('Those two do not match.', 'err');
+        var btn = $('button[type=submit]', form);
+        btn.disabled = true; btn.textContent = 'Saving…';
+        Account.changePassword(a).then(function () {
+          clearHash();
+          say('Saved. Signing you in…', 'ok');
+          setTimeout(load, 700);
+        }).catch(function (err) {
+          btn.disabled = false; btn.textContent = 'Save the new password';
+          say(friendly(err.message), 'err');
+        });
+      });
+    }
+
+    /* An expired or already-used link arrives with the reason in the hash
+       rather than as a failed request. */
+    function recoveryError(hash) {
+      root.innerHTML =
+        '<section class="section"><div class="wrap"><div class="acc-card">' +
+          '<div class="acc-head"><h1>That link has expired</h1>' +
+            '<p>' + R.esc(hash.error_description || 'Reset links are only good for a short while.') +
+            ' Ask for a new one and use it straight away.</p></div>' +
+          '<button class="btn btn-primary btn-lg btn-block" id="rsAgain">Back to signing in</button>' +
+        '</div></div></section>';
+      $('#rsAgain', root).addEventListener('click', function () { clearHash(); mode = 'forgot'; paintAuth(); });
+    }
+
+
+
     function paintAuth(message, tone) {
       root.innerHTML = R.accountAuth(ctx, mode);
       wireReveal();
@@ -538,6 +614,18 @@
     }
 
     function load() {
+      var hash = hashParams();
+      if (hash.error || hash.error_description) return recoveryError(hash);
+      if (hash.type === 'recovery' && hash.access_token) {
+        /* The link's own session is what authorises the password change,
+           so it is adopted before anything else happens. */
+        Account.adoptSession({
+          access_token: hash.access_token,
+          refresh_token: hash.refresh_token || '',
+          email: ''
+        });
+        return paintRecovery(hash);
+      }
       if (!Account.signedIn) return paintAuth();
       return Account.whoami().then(function (who) {
         /* An owner landing here is not an error, but this is not their

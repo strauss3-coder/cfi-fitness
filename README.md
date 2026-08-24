@@ -350,6 +350,24 @@ apart: it lists every account in the project it is run against, so if your
 address is not in that list, the SQL and the portal are looking at two
 different projects.
 
+**A password reset link opens a blank page.** Supabase sends reset links to the
+**Site URL** set on the project, and it has to be a page that exists. Set it in
+Supabase under **Authentication → URL Configuration → Site URL**:
+
+```
+https://strauss3-coder.github.io/cfi-fitness/cfi-website/account.html
+```
+
+and add the same address under **Redirect URLs**. That page now handles reset
+links: it reads the token out of the URL, asks for a new password, and signs
+the person in. Until Site URL is set, every reset link — yours and every
+member's — lands nowhere.
+
+**You cannot get in at all and the reset link is broken.** Skip email
+entirely. Put a real password on the marked line in `create-my-account.sql`
+and run it. It resets the password of an account that already exists, needs no
+email, and tells you which of the two things it did.
+
 **The reliable fix for a password that will not take.** Supabase's own
 dashboard always produces a hash it accepts: **Authentication → Users →** the
 three dots at the end of the row **→ Reset password**, or delete the user and
