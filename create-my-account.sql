@@ -98,6 +98,29 @@ declare
   v_new_shape boolean;
 begin
 
+  /* Refuse to run with the placeholder still in place.
+
+     This file resets the password of an account that already exists,
+     which is what makes it safe to re-run - and exactly what makes it
+     dangerous if the password above has not been filled in. Running it
+     untouched used to set a working account's password to the literal
+     words CHOOSE-A-PASSWORD-HERE and lock the owner out with no clue
+     why. Now it stops. */
+  if v_password in ('CHOOSE-A-PASSWORD-HERE','') or v_password is null then
+    raise exception
+      'Set a real password on the marked line near the top of this file first. It is still the placeholder, and running it as-is would set that placeholder as the password of any account with this address.';
+  end if;
+
+  if length(v_password) < 8 then
+    raise exception 'That password is only % characters. Supabase requires at least 6, and eight is the sensible floor. Use a longer one.', length(v_password);
+  end if;
+
+  /* Say plainly which of the two things this run is about to do, before
+     it does it. */
+  if exists (select 1 from auth.users where lower(email) = lower(v_email)) then
+    raise notice 'An account for % already exists. This run RESETS its password.', v_email;
+  end if;
+
   /* pgcrypto supplies crypt() and gen_salt(), which is what hashes the
      password. Supabase puts it in the extensions schema; some projects
      have it in public. Find it rather than assuming. */

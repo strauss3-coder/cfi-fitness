@@ -1268,6 +1268,11 @@ const BUSINESS = {
      designed to sit in public source - the owner allowlist and row level
      security are what protect the data, not hiding this. A secret or
      service_role key must never appear here. */
+  /* Written here by tools/build.mjs from cfi-website/assets/js/cfi-config.js,
+     which is the single place these two values are set. Filling in that one
+     file connects the portal and the website at once, on every device, with
+     nothing to type into a browser. A connection saved on the Database page
+     still overrides this. */
   supabase:{ url:'', key:'' },
 
   brand:{
@@ -12017,6 +12022,12 @@ const Shell = {
         Shell.lastAuthError = msg;
         U.el('#loginDiagBtn').classList.remove('hide');
         U.el('#loginPass').select();
+
+        /* Run the checks straight away rather than waiting to be asked.
+           Somebody who has just been told their password is wrong is not
+           in the mood to go looking for a diagnostic, and the answer is
+           often that the password was never the problem. */
+        Shell.diagnose();
       }finally{
         btn.disabled = false; btn.textContent = 'Sign in';
       }
@@ -12031,6 +12042,7 @@ const Shell = {
         btn.disabled = false; btn.textContent = 'Run the check again';
       });
     });
+    U.el('#loginDiagBtn').textContent = 'Run the check again';
 
     U.el('#loginForgot').addEventListener('click',async()=>{
       const email = U.el('#loginEmail').value.trim();

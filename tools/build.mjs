@@ -485,3 +485,61 @@ if (portal.includes(OPEN) && portal.includes(CLOSE)) {
     console.log('  icons           ', iconNames.size, 'defined, every reference resolves');
   }
 }
+
+/* =========================================================================
+   ONE CONNECTION, BOTH APPS
+
+   The website reads its Supabase details from cfi-config.js. The portal
+   used to want them typed in separately, per browser, and kept them in
+   localStorage — so connecting the portal on a laptop did nothing for the
+   same portal on a phone, and nothing at all for the website.
+
+   That is one setting living in two places, which is the shape of every
+   "why is this not connected?" so far. cfi-config.js is now the single
+   source: whatever is in it is baked into the portal here, so filling in
+   one file connects both, everywhere, with nothing to repeat.
+
+   The portal still lets you override it on its Database page — a saved
+   connection wins — so a spare project is still one paste away.
+   ========================================================================= */
+{
+  const configPath = join(SITE, 'assets', 'js', 'cfi-config.js');
+  const cfg = readFileSync(configPath, 'utf8');
+  const url = (cfg.match(/url:\s*'([^']*)'/) || [])[1] || '';
+  const key = (cfg.match(/key:\s*'([^']*)'/) || [])[1] || '';
+
+  /* Checked before anything is written. A service_role key baked into a
+     public file is not a warning to read afterwards — it is a build that
+     must not produce output at all. */
+  const looksLikeSecret = /service_role/.test(key) ||
+    (/^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(key) && (() => {
+      try { return JSON.parse(atob(key.split('.')[1])).role === 'service_role'; }
+      catch (e) { return false; }
+    })());
+
+  if (looksLikeSecret) {
+    console.error('\n  REFUSED TO BUILD');
+    console.error('   ! The key in cfi-config.js is a service_role key.');
+    console.error('     It bypasses every security rule in your database and must never');
+    console.error('     ship in public source. Replace it with the publishable / anon key');
+    console.error('     from Project Settings, API, then build again.');
+    console.error('     Nothing was written.\n');
+    process.exit(1);
+  }
+
+  let portalSrc = readFileSync(portalPath, 'utf8');
+  const before = portalSrc;
+  portalSrc = portalSrc.replace(
+    /(supabase:\{ url:')[^']*(', key:')[^']*('\s*\},)/,
+    `$1${url}$2${key}$3`
+  );
+  if (portalSrc === before && url) {
+    console.error('  connection       ! could not write it into index.html — check the supabase block');
+    process.exitCode = 1;
+  } else {
+    writeFileSync(portalPath, portalSrc);
+    console.log('  connection      ',
+      url ? url + ' baked into the portal and the website'
+          : 'not set — fill in cfi-website/assets/js/cfi-config.js');
+  }
+}

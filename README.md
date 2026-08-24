@@ -134,9 +134,12 @@ media files.
 
 ### 6. Connect the portal
 
-Double-click `index.html`. On the sign-in screen, paste your project URL and
-publishable key, click **Connect project**, then sign in with the email and
-password from step 3.
+Once step 8 is done the portal connects itself and there is nothing to do here
+— it is built with the same details the website uses.
+
+Before then, or to point it at a different project, open `index.html` and
+paste your project URL and publishable key on the sign-in screen. A connection
+entered there is kept on that device and overrides the built-in one.
 
 ### 7. Turn on member accounts
 
@@ -146,7 +149,10 @@ and everything else still works — there is simply no member area.
 
 ### 8. Connect the website
 
-Open `cfi-website/assets/js/cfi-config.js` and fill in the two blanks:
+Open `cfi-website/assets/js/cfi-config.js` and fill in the two blanks. **This
+is the only place these two values are set** — `node tools/build.mjs` copies
+them into the portal too, so one file connects both apps on every device, with
+nothing to type into a browser.
 
 ```js
 window.CFI_CONFIG = {
@@ -156,7 +162,11 @@ window.CFI_CONFIG = {
 ```
 
 The portal will hand you that file ready-made: **Database → Connect your
-website to this database → Download the whole file**. Drop it in and upload.
+website to this database → Download the whole file**. Drop it in, run
+`node tools/build.mjs`, and push.
+
+The build refuses to run if that key is a `service_role` key, and writes
+nothing when it refuses.
 
 **Until you do this, three things do not work:** the website does not follow
 your portal, the contact form does not reach your inbox, and the member area

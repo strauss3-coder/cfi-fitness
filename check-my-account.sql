@@ -41,6 +41,11 @@ begin
   raise notice ' ';
   raise notice '=== ACCOUNT CHECK for % ===', v_email;
 
+  if v_password in ('THE-PASSWORD-YOU-ARE-TESTING','') or v_password is null then
+    raise notice 'No password filled in above, so the password itself is not being checked.';
+    raise notice 'Everything else below is still checked.';
+  end if;
+
   raise notice 'Accounts in this project, in total: %',
     (select count(*) from auth.users);
   raise notice 'Every address in this project: %',
@@ -58,6 +63,8 @@ begin
 
   if v_pgcrypto is null then
     raise notice 'pgcrypto is not installed, so the password cannot be checked here.';
+  elsif v_password in ('THE-PASSWORD-YOU-ARE-TESTING','') or v_password is null then
+    null;
   else
     select (encrypted_password = crypt(v_password, encrypted_password))
       into v_matches
