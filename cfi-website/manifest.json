@@ -1,0 +1,23 @@
+{
+  "name": "CrossFit Indefinite",
+  "short_name": "CFI",
+  "description": "A functional fitness box in eMalahleni built on coaching, community and consistency. CrossFit, HIIT and kids classes for every level of fitness.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#06070b",
+  "theme_color": "#06070b",
+  "icons": [
+    {
+      "src": "assets/images/brand/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/images/brand/cfi-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

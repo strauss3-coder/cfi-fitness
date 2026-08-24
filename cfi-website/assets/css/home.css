@@ -1,0 +1,80 @@
+/* ==========================================================================
+   CrossFit Indefinite — homepage hero and homepage-only blocks
+   ========================================================================== */
+
+.hero{
+  position:relative; min-height:min(100svh,900px);
+  display:flex; align-items:flex-end;
+  padding-top:calc(var(--nav-h) + 40px); padding-bottom:clamp(48px,7vw,92px);
+  overflow:hidden; background:var(--ink);
+}
+.hero-media{ position:absolute; inset:0; z-index:0; }
+.hero-media img,.hero-media video{
+  width:100%; height:100%; object-fit:cover;
+  animation:kenburns 22s ease-out both alternate infinite;
+}
+.hero-media video{ animation:none; }
+.hero-media::after{
+  content:''; position:absolute; inset:0;
+  background:
+    linear-gradient(180deg,rgba(6,7,11,.78) 0%,rgba(6,7,11,.42) 34%,rgba(6,7,11,.94) 92%),
+    linear-gradient(94deg,rgba(6,7,11,.86) 0%,rgba(6,7,11,.18) 62%);
+}
+/* faint industrial grid over the photograph */
+.hero-media::before{
+  content:''; position:absolute; inset:0; z-index:1; opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:74px 74px;
+  mask-image:radial-gradient(ellipse at 30% 60%,#000 10%,transparent 78%);
+  -webkit-mask-image:radial-gradient(ellipse at 30% 60%,#000 10%,transparent 78%);
+}
+.hero-in{ position:relative; z-index:2; width:100%; }
+.hero-copy{ max-width:min(760px,100%); }
+.hero h1{
+  font-family:var(--font-disp); font-size:var(--t-hero); font-weight:400;
+  text-transform:uppercase; line-height:.9; letter-spacing:-.005em;
+  text-wrap:balance;
+}
+.hero h1 em{
+  font-style:normal; color:var(--blue-bright);
+  text-shadow:0 0 44px rgba(92,134,255,.42);
+}
+.hero-sub{ color:var(--text-2); font-size:clamp(1rem,1.8vw,1.28rem); margin-top:20px; max-width:56ch; }
+.hero-actions{ display:flex; gap:13px; flex-wrap:wrap; margin-top:34px; }
+.hero-foot{
+  display:flex; align-items:center; gap:clamp(16px,3vw,38px); flex-wrap:wrap;
+  margin-top:clamp(34px,5vw,56px); padding-top:26px; border-top:1px solid var(--line);
+}
+.hero-scroll{
+  position:absolute; left:50%; bottom:22px; z-index:3; transform:translateX(-50%);
+  width:24px; height:38px; border:1.6px solid var(--line-2); border-radius:var(--r-pill);
+  display:grid; place-items:start center; padding-top:7px;
+}
+.hero-scroll i{ width:3px; height:7px; border-radius:2px; background:var(--blue-bright); animation:scrollDot 1.8s var(--ease) infinite; }
+
+/* marquee of disciplines under the hero */
+.marquee{ overflow:hidden; border-block:1px solid var(--line); background:var(--ink-2); padding-block:16px; }
+.marquee-track{ display:flex; width:max-content; animation:marquee 34s linear infinite; }
+.marquee:hover .marquee-track{ animation-play-state:paused; }
+.marquee span{
+  display:inline-flex; align-items:center; gap:clamp(20px,4vw,48px);
+  padding-inline:clamp(20px,4vw,48px);
+  font-family:var(--font-disp); font-size:clamp(1.1rem,2.4vw,1.7rem);
+  text-transform:uppercase; color:var(--text-3); white-space:nowrap; font-weight:400;
+}
+.marquee span::after{ content:''; width:7px; height:7px; border-radius:50%; background:var(--blue); flex-shrink:0; }
+
+/* split image + copy block */
+.split{ display:grid; grid-template-columns:1fr 1fr; gap:clamp(28px,5vw,68px); align-items:center; }
+.split-media{ position:relative; border-radius:var(--r-lg); overflow:hidden; border:1px solid var(--line); aspect-ratio:4/5; background:var(--steel-2); }
+.split-media img{ width:100%; height:100%; object-fit:cover; }
+.split-badge{
+  position:absolute; right:-1px; bottom:-1px; padding:20px 26px;
+  background:var(--blue); color:#fff; border-radius:var(--r-lg) 0 0 0;
+}
+.split-badge b{ display:block; font-family:var(--font-disp); font-size:2.2rem; line-height:1; font-weight:400; }
+.split-badge span{ display:block; font-size:11px; letter-spacing:.16em; text-transform:uppercase; margin-top:5px; opacity:.86; }
+.split-stack{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.split-stack .split-media:first-child{ aspect-ratio:3/4; }
+.split-stack .split-media:last-child{ aspect-ratio:3/4; margin-top:38px; }

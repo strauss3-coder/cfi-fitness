@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="CrossFit Indefinite">
+  <title>CrossFit Indefinite</title>
+  <defs>
+    <linearGradient id="cfiRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6f95ff"/>
+      <stop offset="1" stop-color="#2340cf"/>
+    </linearGradient>
+  </defs>
+  <!-- Two rings, sized so the gap between them still reads at 32px. -->
+  <circle cx="60" cy="60" r="56" fill="none" stroke="url(#cfiRing)" stroke-width="5"/>
+  <circle cx="60" cy="60" r="46" fill="none" stroke="url(#cfiRing)" stroke-width="2.5" opacity=".5"/>
+  <!-- Barbell: two plates a side, heavy enough to survive downscaling. -->
+  <g fill="#e4e9f5">
+    <rect x="4"   y="52" width="7"  height="16" rx="2.5"/>
+    <rect x="13"  y="44" width="11" height="32" rx="3.5"/>
+    <rect x="96"  y="44" width="11" height="32" rx="3.5"/>
+    <rect x="109" y="52" width="7"  height="16" rx="2.5"/>
+    <rect x="22"  y="56.5" width="76" height="7" rx="3.5"/>
+  </g>
+  <!-- Lemniscate, drawn over the bar with a dark keyline so the two shapes
+       stay separable when the mark is small. -->
+  <path d="M60 60C53 45 31 45 31 60S53 75 60 60 89 45 89 60 67 75 60 60Z"
+        fill="none" stroke="#0a0c12" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M60 60C53 45 31 45 31 60S53 75 60 60 89 45 89 60 67 75 60 60Z"
+        fill="none" stroke="#f4f7fd" stroke-width="7.5" stroke-linejoin="round"/>
+</svg>

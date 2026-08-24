@@ -1,0 +1,56 @@
+/* The gallery. Every file listed here was supplied by the box and lives in
+   assets/images/gallery. Alt text describes what is actually in the frame. */
+const g = 'assets/images/gallery/';
+const shot = (id,file,title,caption,alt,category,tags,featured,i) => ({
+  id, type:'image', url:g+file, poster:'', title, caption, alt,
+  category, tags, album:category, featured, active:true, sort_order:i
+});
+
+export const gallery = [
+  shot('gal_01','pull-up-rig.jpg','Pull-ups on the rig','Working the rig on a gymnastics day.',
+    'A member hanging from the pull-up rig mid-repetition at CrossFit Indefinite','Training',['gymnastics','rig','pull-ups'],true,0),
+  shot('gal_02','barbell-clean.jpg','Barbell work','Front rack position under a loaded barbell.',
+    'A member holding a loaded barbell in the front rack position','Training',['barbell','strength','clean'],true,1),
+  shot('gal_03','push-jerk.jpg','Overhead','Locking out a push jerk in the middle of a workout.',
+    'A member pressing a barbell overhead during a class workout','Training',['barbell','overhead','strength'],true,2),
+  shot('gal_04','kettlebell-swing.jpg','Kettlebell swings','Conditioning work in a morning HIIT class.',
+    'A member swinging a kettlebell during a HIIT class','Training',['hiit','kettlebell','conditioning'],true,3),
+  shot('gal_05','toes-to-bar.jpg','On the bar','Two members working through a gymnastics couplet.',
+    'Two members hanging from the pull-up bar during a gymnastics workout','Training',['gymnastics','rig','partner'],false,4),
+  shot('gal_06','overhead-press.jpg','Strength day','Overhead press under the rig.',
+    'A member pressing a barbell overhead under the pull-up rig','Training',['barbell','strength'],false,5),
+  shot('gal_07','coach-briefing.jpg','The briefing','Every workout is briefed before anybody touches a barbell.',
+    'A coach holding a clipboard briefing a class before a workout','Coaching',['coaching','briefing'],true,6),
+  shot('gal_08','coaching-team.jpg','The coaching team','The people who run the floor.',
+    'Two CrossFit Indefinite coaches standing together in the box','Coaching',['coaching','team'],true,7),
+  shot('gal_09','training-floor.jpg','The floor','Members gathering before a class starts.',
+    'The main training floor at CrossFit Indefinite with members gathering for a class','Facility',['facility','floor'],true,8),
+  shot('gal_10','box-family-photo.jpg','The whole box','A full class photo under the sign.',
+    'A large group of members posed together under the CrossFit Indefinite sign','Community',['community','members'],true,9),
+  shot('gal_11','ladies-of-cfi.jpg','Ladies of CFI','The women who train here, together after a session.',
+    'A group of women members posed together in the box after a class','Community',['community','members'],false,10),
+  shot('gal_12','birthday-wod.jpg','Birthday WOD','Celebrating a birthday the only way we know how.',
+    'Two members with balloons and the box dog celebrating a birthday workout','Community',['community','celebration'],false,11),
+  shot('gal_13','box-mascot.jpg','The box dog','The unofficial head of member relations.',
+    'The CrossFit Indefinite box dog sitting outside the gym','Community',['community','mascot'],false,12),
+  shot('gal_14','mascot-on-mat.jpg','Off duty','Resting between heats like the rest of us.',
+    'The box dog lying on a training mat wearing a yellow bandana','Community',['community','mascot'],false,13),
+  shot('gal_15','crossfit-open-2024.jpg','CrossFit Open 2024','Members after an Open workout.',
+    'Four members standing in front of the workout whiteboard after a CrossFit Open workout','Competitions',['open','competition'],true,14),
+  shot('gal_16','winter-warmer-teams.jpg','Winter Warmer teams','Teams of three at the winter competition.',
+    'A team of members standing in front of the competition whiteboard','Competitions',['competition','teams'],true,15),
+  shot('gal_17','winter-warmer-podium.jpg','On the podium','Medals at the end of the winter competition.',
+    'Three members holding their medals after the in-box competition','Competitions',['competition','medals'],true,16),
+  shot('gal_18','community-food-drive.jpg','Food drive','A box-wide collection for local families.',
+    'Members posed with bags of donated food collected at the gym','Community',['community','charity'],false,17),
+  shot('gal_19','spca-donation.jpg','Witbank SPCA','Pet food and bedding delivered to the SPCA Second Chance Club.',
+    'Donated pet food stacked at the Witbank SPCA Second Chance Club','Community',['community','charity','spca'],false,18),
+  shot('gal_20','cfi-flask.jpg','CFI kit','Branded flasks and kit available at the box.',
+    'A blue CrossFit Indefinite branded water flask','Facility',['merch','kit'],false,19),
+  shot('gal_21','flask-in-hand.jpg','Stays cold','Twenty-four hours cold, which matters in a Highveld summer.',
+    'A member holding a branded CrossFit Indefinite flask','Facility',['merch','kit'],false,20),
+  shot('gal_22','class-schedule-poster.jpg','Class schedule','The board as it hangs in the box.',
+    'The CrossFit Indefinite class schedule poster listing class times for each day','Information',['schedule','info'],false,21),
+  shot('gal_23','membership-poster.jpg','Membership options','Every package and what it costs.',
+    'The CrossFit Indefinite membership poster listing package prices','Information',['memberships','info'],false,22)
+];

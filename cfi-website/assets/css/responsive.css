@@ -1,0 +1,54 @@
+/* ==========================================================================
+   CrossFit Indefinite — responsive rules
+   Mobile-first is handled by the fluid tokens; these are the breakpoints
+   where a layout genuinely has to change shape.
+   ========================================================================== */
+
+@media (max-width:1080px){
+  .foot-grid{ grid-template-columns:1fr 1fr; }
+  .g4{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ig-grid{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+
+@media (max-width:940px){
+  .nav-links{ display:none; }
+  .burger{ display:flex; }
+  .nav-cta .btn-desktop{ display:none; }
+  .g3{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .split{ grid-template-columns:1fr; }
+  .split-media{ aspect-ratio:16/10; }
+  .stats{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .masonry{ columns:2; }
+}
+
+@media (max-width:720px){
+  :root{ --nav-h:64px; }
+  .g2,.g3,.g4{ grid-template-columns:1fr; }
+  .foot-grid{ grid-template-columns:1fr; gap:32px; }
+  .transform-pics{ grid-template-columns:1fr 1fr; }
+  .tt-slot{ grid-template-columns:1fr; gap:12px; }
+  .tt-time{ display:flex; align-items:baseline; gap:10px; }
+  .tt-time small{ margin-top:0; }
+  .tt-right{ justify-content:flex-start; }
+  .ig-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .hero{ min-height:min(94svh,760px); }
+  .hero-actions .btn{ flex:1 1 100%; }
+  .foot-bar{ justify-content:center; text-align:center; }
+  .split-stack .split-media:last-child{ margin-top:0; }
+  .lb-prev,.lb-next{ top:auto; bottom:clamp(14px,3vw,26px); transform:none; }
+  .lb-count{ bottom:auto; top:clamp(14px,3vw,28px); left:clamp(14px,3vw,28px); transform:none; }
+}
+
+@media (max-width:520px){
+  .masonry{ columns:1; }
+  .stats{ grid-template-columns:1fr; }
+  .ig-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .btn{ padding:13px 20px; font-size:13.5px; }
+  .transform-pics{ grid-template-columns:1fr; }
+}
+
+@media print{
+  .nav,.drawer,.wa-float,.hero-scroll,.marquee,.lb{ display:none !important; }
+  body{ background:#fff; color:#000; }
+  .card,.tile,.plan{ border-color:#ccc; background:#fff; }
+}
