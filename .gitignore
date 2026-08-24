@@ -18,6 +18,11 @@ node_modules/
 
 # Anything carrying a real credential. The publishable key is public by
 # design and may be committed; these are not.
+#
+# *.local.sql is for the scripts that carry a real password. Fill one in,
+# run it, and it stays on this machine — which is the difference between
+# a working login and a password in a public repository.
+*.local.sql
 *.env
 .env*
 secrets.json
