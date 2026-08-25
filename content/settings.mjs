@@ -44,7 +44,7 @@ export const contact = {
   mapLink:'https://www.google.com/maps/search/?api=1&query=7+Corridor+Hill+Crossing,+Langa+Crescent,+Ben+Fleur,+eMalahleni',
   googleRating:'',            /* VERIFY — the rating strip hides while blank */
   googleReviewCount:'',
-  googleReviewLink:'',
+  googleReviewLink:'https://www.google.com/search?kgmid=/g/11h7f_pt0r',
   showRating:false
 };
 
@@ -60,7 +60,12 @@ export const hours = [
 
 /* Left blank on purpose. Every icon hides until the owner pastes its link
    in Portal, Social Media — an icon that goes nowhere is worse than none. */
-export const social = { facebook:'', instagram:'', tiktok:'', youtube:'' };
+export const social = {
+  facebook:'',
+  instagram:'https://www.instagram.com/_cfi__/',
+  tiktok:'',
+  youtube:''
+};
 
 export const appearance = {
   accent:'#2f57f0',

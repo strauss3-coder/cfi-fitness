@@ -16,7 +16,7 @@ export const settings = {
   business, contact, hours, social, appearance, seoDefaults,
   pages, footer, nav,
   integrations:{
-    instagramProfile:'',            /* VERIFY — the strip hides while blank */
+    instagramProfile:'https://www.instagram.com/_cfi__/',
     instagramNote:'Follow the day-to-day at the box.',
     itensityUrl:'',
     mapEmbed:contact.mapEmbed

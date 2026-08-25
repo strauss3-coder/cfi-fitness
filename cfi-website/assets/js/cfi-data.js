@@ -11,10 +11,10 @@
  * database is answering — and still sees a complete website if the database
  * is unreachable entirely. Live data always wins the moment it arrives.
  *
- * Generated 2026-08-25T09:06:31.853Z
+ * Generated 2026-08-25T11:31:58.434Z
  */
 window.CFI_DATA = {
- "generated": "2026-08-25T09:06:31.853Z",
+ "generated": "2026-08-25T11:31:58.434Z",
  "settings": {
   "business": {
    "name": "CrossFit Indefinite",
@@ -50,7 +50,7 @@ window.CFI_DATA = {
    "mapLink": "https://www.google.com/maps/search/?api=1&query=7+Corridor+Hill+Crossing,+Langa+Crescent,+Ben+Fleur,+eMalahleni",
    "googleRating": "",
    "googleReviewCount": "",
-   "googleReviewLink": "",
+   "googleReviewLink": "https://www.google.com/search?kgmid=/g/11h7f_pt0r",
    "showRating": false
   },
   "hours": [
@@ -106,7 +106,7 @@ window.CFI_DATA = {
   ],
   "social": {
    "facebook": "",
-   "instagram": "",
+   "instagram": "https://www.instagram.com/_cfi__/",
    "tiktok": "",
    "youtube": ""
   },
@@ -710,7 +710,7 @@ window.CFI_DATA = {
    }
   ],
   "integrations": {
-   "instagramProfile": "",
+   "instagramProfile": "https://www.instagram.com/_cfi__/",
    "instagramNote": "Follow the day-to-day at the box.",
    "itensityUrl": "",
    "mapEmbed": "https://www.google.com/maps?q=Langa%20Crescent%2C%20Ben%20Fleur%2C%20eMalahleni%2C%20Mpumalanga&output=embed"
