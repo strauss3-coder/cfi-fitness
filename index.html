@@ -203,6 +203,29 @@ img{max-width:100%;display:block}
 }
 .login-err{color:var(--danger);font-size:12.5px;min-height:16px;font-weight:500}
 
+/* ============================================================ MEMBER PROSE
+   Article bodies and answers, shown to members read-only. */
+.prose{font-size:14px;color:var(--text-2);line-height:1.75}
+.prose p{margin:0 0 1em}
+.prose p:last-child{margin-bottom:0}
+.prose h3{font-family:var(--font-head);font-size:1.05rem;color:var(--text);margin:1.4em 0 .5em;text-transform:uppercase;letter-spacing:.02em}
+.prose ul{margin:0 0 1em;padding-left:20px;display:grid;gap:6px}
+.prose li::marker{color:var(--accent-2)}
+.prose strong{color:var(--text);font-weight:600}
+
+/* ============================================================ MEMBER FAQ */
+.qa-item{border:1px solid var(--line);border-radius:var(--r-sm);background:var(--glass);overflow:hidden}
+.qa-q{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:13px 15px;background:none;border:0;cursor:pointer;text-align:left;
+  font-size:13.5px;font-weight:600;color:var(--text);
+}
+.qa-q:hover{color:var(--accent-2)}
+.qa-q svg{width:16px;height:16px;flex-shrink:0;color:var(--accent-2)}
+.qa-a{padding:0 15px 14px}
+.qa-a p{margin:0 0 .8em;font-size:13px;color:var(--text-2);line-height:1.7}
+.qa-a p:last-child{margin-bottom:0}
+
 /* ============================================================ MEMBER MODE
    The same shell, minus the things that only mean something to whoever
    runs the box. Hidden in CSS as well as skipped in JS, so a repaint can
@@ -1644,6 +1667,25 @@ const U = {
       fr.readAsDataURL(file);
     });
   },
+  /* The same light markup the website renders: blank-line paragraphs,
+     ## headings, - bullets, **bold**. Everything is escaped first, so a
+     paragraph written in the portal cannot inject markup into it. */
+  rich(v){
+    const raw = String(v||'').trim();
+    if(!raw) return '';
+    const inline = t => U.esc(t)
+      .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g,'$1<em>$2</em>');
+    return raw.split(/\n\s*\n/).map(block=>{
+      const lines = block.split(/\n/).map(l=>l.trim()).filter(Boolean);
+      if(!lines.length) return '';
+      if(lines.length===1 && /^##\s+/.test(lines[0]))
+        return '<h3>'+inline(lines[0].replace(/^##\s+/,''))+'</h3>';
+      if(lines.every(l=>/^[-•]\s+/.test(l)))
+        return '<ul>'+lines.map(l=>'<li>'+inline(l.replace(/^[-•]\s+/,''))+'</li>').join('')+'</ul>';
+      return '<p>'+lines.map(inline).join('<br>')+'</p>';
+    }).join('');
+  },
   stars(n,size=13){
     let out='';
     for(let i=1;i<=5;i++){
@@ -2131,7 +2173,8 @@ const Cloud = {
       memberships:'website_memberships', ptPackages:'website_pt',
       events:'website_events', coaches:'website_coaches',
       faqs:'website_faqs', announcements:'website_announcements',
-      gallery:'website_gallery'
+      gallery:'website_gallery', posts:'website_posts',
+      testimonials:'website_testimonials', pageSections:'website_sections'
     };
     for(const key of Object.keys(views)){
       const rows = await this.selectAll(views[key]);
@@ -11603,6 +11646,144 @@ Portal.register({
         </div>`)}
     </div>
     `;
+  }
+});
+
+/* ---- Gallery, read-only --------------------------------------------- */
+Portal.register({
+  id:'mygallery', title:'Gallery', sub:'Inside the box', icon:'image',
+  group:'The box', roles:['member'], instant:true,
+  state:{ cat:'' },
+  render(){
+    const s = this.state;
+    const all = Store.list('gallery');
+    const cats = [];
+    all.forEach(g=>{ if(g.category && cats.indexOf(g.category)<0) cats.push(g.category); });
+    const list = s.cat ? all.filter(g=>g.category===s.cat) : all;
+    return `
+    ${H.head('Gallery','Training, competitions and the community days.')}
+    ${cats.length>1?`<div class="segbar" style="margin-bottom:18px;overflow-x:auto;max-width:100%">
+      <button class="${s.cat?'':'on'}" data-cat="">All<span class="n">${all.length}</span></button>
+      ${cats.map(c=>`<button class="${s.cat===c?'on':''}" data-cat="${U.esc(c)}">
+        ${U.esc(c)}<span class="n">${all.filter(g=>g.category===c).length}</span></button>`).join('')}
+    </div>`:''}
+    ${list.length ? `<div class="gal">
+      ${list.map((g,i)=>`
+        <div class="gal-i" data-shot="${i}" style="cursor:zoom-in">
+          <img src="${U.esc(U.media(g.type==='video'?(g.poster||g.url):g.url))}"
+            alt="${U.esc(g.alt||g.title||'')}" loading="lazy">
+          ${g.type==='video'?`<span class="gal-badge">${ICON.play}</span>`:''}
+          <div class="gal-b"><b>${U.esc(g.title||'')}</b><small>${U.esc(g.category||'')}</small></div>
+        </div>`).join('')}
+    </div>` : H.empty('image','No photographs yet','')}
+    `;
+  },
+  mount(root){
+    const s = this.state;
+    U.on(root,'click','[data-cat]',(e,b)=>{ s.cat = b.dataset.cat; Router.refresh(); });
+    const list = s.cat ? Store.list('gallery').filter(g=>g.category===s.cat) : Store.list('gallery');
+    U.on(root,'click','[data-shot]',(e,b)=>{
+      const g = list[Number(b.dataset.shot)];
+      if(g) UI.lightbox(U.media(g.type==='video'?(g.poster||g.url):g.url));
+    });
+  }
+});
+
+/* ---- News --------------------------------------------------------- */
+Portal.register({
+  id:'mynews', title:'News', sub:'From the box', icon:'doc',
+  group:'The box', roles:['member'], instant:true,
+  badge(){ const n = Store.list('posts').length; return n ? { text:String(n), mut:true } : null; },
+  render(){
+    const posts = Store.list('posts');
+    const open = this.state && this.state.open;
+    if(open){
+      const x = Store.find('posts',open);
+      if(x) return `
+        ${H.head(x.title,[x.category,x.author,x.publishedAt?U.date(x.publishedAt):null]
+          .filter(Boolean).join(' · '),
+          `<button class="btn" data-act="back">${ICON.chevronL||''} All articles</button>`)}
+        ${x.image?`<div style="border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--line);margin-bottom:18px">
+          <img src="${U.esc(U.media(x.image))}" alt="" style="width:100%;display:block"></div>`:''}
+        ${H.card('', '', `<div class="prose">${U.rich(x.body)}</div>`)}`;
+    }
+    return `
+    ${H.head('News','Training notes and what is happening at the box.')}
+    ${posts.length ? `<div class="grid" style="gap:10px">
+      ${posts.map(x=>H.listItem({
+        id:x.id, icon:'doc', tone:x.featured?'acc':'',
+        title:x.title,
+        sub:[x.category,x.publishedAt?U.date(x.publishedAt):null,x.excerpt]
+          .filter(Boolean).join(' · '),
+        right:`<button class="btn btn-sm" data-read="${U.esc(x.id)}">Read</button>`
+      })).join('')}</div>`
+      : H.empty('doc','Nothing published yet','')}
+    `;
+  },
+  mount(root){
+    this.state = this.state || {};
+    U.on(root,'click','[data-read]',(e,b)=>{ this.state.open = b.dataset.read; Router.refresh(); });
+    U.on(root,'click','[data-act="back"]',()=>{ this.state.open = null; Router.refresh(); });
+  }
+});
+
+/* ---- Coaches ------------------------------------------------------- */
+Portal.register({
+  id:'mycoaches', title:'Coaches', sub:'Who takes your classes', icon:'users',
+  group:'The box', roles:['member'], instant:true, skeleton:'cards',
+  render(){
+    const list = Store.list('coaches');
+    return `
+    ${H.head('Coaches','The people on the floor.')}
+    ${list.length ? `<div class="rec-grid">
+      ${list.map(c=>H.rec({
+        id:c.id, name:c.name, image:c.photo, icon:'users', meta:c.role,
+        specs:[
+          { icon:'dumbbell', text:Store.list('classes').filter(x=>x.coachId===c.id).length+' classes' },
+          { icon:'calendar', text:Store.list('timetable').filter(t=>t.coachId===c.id).length+' slots a week' }
+        ],
+        actions:c.bio
+          ? `<div style="font-size:11.5px;color:var(--text-2);line-height:1.65">${
+              U.esc(c.bio.slice(0,170))}${c.bio.length>170?'…':''}</div>` : ''
+      })).join('')}</div>`
+      : H.empty('users','No coaches listed','')}
+    `;
+  }
+});
+
+/* ---- Questions ----------------------------------------------------- */
+Portal.register({
+  id:'myfaq', title:'Questions', sub:'The things people ask', icon:'help',
+  group:'The box', roles:['member'], instant:true,
+  render(){
+    const all = Store.list('faqs');
+    const groups = [];
+    all.forEach(f=>{
+      const name = f.category || 'General';
+      let g = groups.find(x=>x.name===name);
+      if(!g){ g = { name, items:[] }; groups.push(g); }
+      g.items.push(f);
+    });
+    return `
+    ${H.head('Questions','Answers to what members ask most.')}
+    ${all.length ? groups.map(g=>H.card(g.name,'',
+      `<div class="grid" style="gap:8px">${g.items.map(f=>`
+        <div class="qa-item">
+          <button class="qa-q" type="button" data-faq="${U.esc(f.id)}">
+            <span>${U.esc(f.question)}</span>${ICON.plus}</button>
+          <div class="qa-a" data-faq-a="${U.esc(f.id)}" hidden>${U.rich(f.answer)}</div>
+        </div>`).join('')}</div>`)).join('<div style="height:14px"></div>')
+      : H.empty('help','No questions listed yet','')}
+    `;
+  },
+  mount(root){
+    U.on(root,'click','[data-faq]',(e,b)=>{
+      const a = U.el(`[data-faq-a="${b.dataset.faq}"]`,root);
+      if(!a) return;
+      a.hidden = !a.hidden;
+      const ic = U.el('svg',b);
+      if(ic) ic.innerHTML = a.hidden ? '<path d="M12 5v14M5 12h14"/>' : '<path d="M5 12h14"/>';
+    });
   }
 });
 
