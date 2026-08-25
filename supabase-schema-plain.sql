@@ -394,22 +394,22 @@ end $$;
 create policy "owner reads own membership" on public.portal_owners
   for select to authenticated using (user_id = auth.uid());
 
-create policy "public reads settings"      on public.site_settings for select to anon using (true);
-create policy "public reads coaches"       on public.coaches       for select to anon using (active = true);
-create policy "public reads classes"       on public.classes       for select to anon using (active = true);
-create policy "public reads timetable"     on public.timetable     for select to anon using (active = true);
-create policy "public reads memberships"   on public.memberships   for select to anon using (active = true);
-create policy "public reads pt"            on public.pt_packages   for select to anon using (active = true);
-create policy "public reads events"        on public.events        for select to anon using (active = true);
-create policy "public reads gallery"       on public.gallery       for select to anon using (active = true);
-create policy "public reads testimonials"  on public.testimonials  for select to anon using (active = true);
-create policy "public reads faqs"          on public.faqs          for select to anon using (active = true);
-create policy "public reads sections"      on public.page_sections for select to anon using (active = true);
-create policy "public reads seo"           on public.seo           for select to anon using (active = true);
-create policy "public reads media"         on public.media         for select to anon using (true);
-create policy "public reads announcements" on public.announcements for select to anon using (active = true);
+create policy "public reads settings"      on public.site_settings for select to anon, authenticated using (true);
+create policy "public reads coaches"       on public.coaches       for select to anon, authenticated using (active = true);
+create policy "public reads classes"       on public.classes       for select to anon, authenticated using (active = true);
+create policy "public reads timetable"     on public.timetable     for select to anon, authenticated using (active = true);
+create policy "public reads memberships"   on public.memberships   for select to anon, authenticated using (active = true);
+create policy "public reads pt"            on public.pt_packages   for select to anon, authenticated using (active = true);
+create policy "public reads events"        on public.events        for select to anon, authenticated using (active = true);
+create policy "public reads gallery"       on public.gallery       for select to anon, authenticated using (active = true);
+create policy "public reads testimonials"  on public.testimonials  for select to anon, authenticated using (active = true);
+create policy "public reads faqs"          on public.faqs          for select to anon, authenticated using (active = true);
+create policy "public reads sections"      on public.page_sections for select to anon, authenticated using (active = true);
+create policy "public reads seo"           on public.seo           for select to anon, authenticated using (active = true);
+create policy "public reads media"         on public.media         for select to anon, authenticated using (true);
+create policy "public reads announcements" on public.announcements for select to anon, authenticated using (active = true);
 
-create policy "public reads published posts" on public.posts for select to anon
+create policy "public reads published posts" on public.posts for select to anon, authenticated
   using (active = true and status = 'published'
          and (published_at is null or published_at <= current_date));
 

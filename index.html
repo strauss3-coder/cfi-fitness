@@ -203,6 +203,15 @@ img{max-width:100%;display:block}
 }
 .login-err{color:var(--danger);font-size:12.5px;min-height:16px;font-weight:500}
 
+/* ============================================================ MEMBER MODE
+   The same shell, minus the things that only mean something to whoever
+   runs the box. Hidden in CSS as well as skipped in JS, so a repaint can
+   never briefly flash the owner's tools at a member. */
+body.member-mode #globalSearch,
+body.member-mode .tb-search,
+body.member-mode #btnBell{ display:none !important; }
+body.member-mode .sb-title span::after{ content:' · member'; opacity:.7 }
+
 /* ============================================================ ROLE CHOICE
    Two kinds of account, two places to sign in. Asked before the password
    rather than discovered after three failed attempts. */
@@ -2053,6 +2062,71 @@ const Cloud = {
       return null;            /* unknown, do not claim either way */
     }
   },
+  /* Which of the two the signed-in account is. Returns null when the
+     question cannot be answered, so a network problem is never mistaken
+     for "this is a member". */
+  async whoami(){
+    try{ return await this.json('/rest/v1/rpc/whoami','POST',{}); }
+    catch(e){ this.lastError = e.message; return null; }
+  },
+
+  /* Everything a member is allowed to see: the public content the website
+     reads, plus their own record and their own payments. Deliberately not
+     pullAll() - that reads owner-only tables and would fill the console
+     with permission errors on every sign-in. */
+  async pullMember(){
+    this.setStatus('syncing');
+    const next = SEED();
+
+    const settings = await this.selectAll('site_settings');
+    (settings||[]).forEach(row=>{
+      if(!row.key) return;
+      const v = row.value;
+      if(row.key==='hours' || row.key==='nav'){ if(Array.isArray(v)) next[row.key] = v; }
+      else if(next[row.key] && typeof next[row.key]==='object') next[row.key] = Store._merge(next[row.key], v||{});
+      else next[row.key] = v;
+    });
+
+    /* The same views the website reads, so a member sees exactly what a
+       visitor sees, and nothing that is switched off. */
+    const views = {
+      classes:'website_classes', timetable:'website_timetable',
+      memberships:'website_memberships', ptPackages:'website_pt',
+      events:'website_events', coaches:'website_coaches',
+      faqs:'website_faqs', announcements:'website_announcements',
+      gallery:'website_gallery'
+    };
+    for(const key of Object.keys(views)){
+      const rows = await this.selectAll(views[key]);
+      if(rows !== null) next[key] = rows.map(MAP[key] ? MAP[key].from : (r=>r));
+    }
+
+    const mine = await this.selectAll('members');
+    next.members = (mine||[]).map(MAP.members.from);
+    const paid = await this.selectAll('member_payments','paid_on.desc');
+    next.payments = (paid||[]).map(MAP.payments.from);
+
+    Store.data = next;
+    this.lastSync = Date.now();
+    this.setStatus('online');
+    return next;
+  },
+
+  /* Creates the member record on first sign-in and returns it. */
+  async ensureMemberProfile(){
+    try{ return await this.json('/rest/v1/rpc/member_ensure_profile','POST',{ p_full_name:'', p_phone:'' }); }
+    catch(e){ this.lastError = e.message; return null; }
+  },
+
+  /* The only fields a member may change about themselves. */
+  updateMemberProfile(patch){
+    return this.json('/rest/v1/rpc/member_update_profile','POST',{
+      p_full_name:patch.name, p_phone:patch.phone,
+      p_emergency_name:patch.emergencyName, p_emergency_phone:patch.emergencyPhone,
+      p_medical_notes:patch.medicalNotes
+    });
+  },
+
   async ping(){
     await this.raw('/rest/v1/site_settings?select=key&limit=1',{headers:{Accept:'application/json'}});
     return true;
@@ -2212,9 +2286,13 @@ const Cloud = {
 
     for(const key of COLLECTIONS){
       const m = MAP[key];
+      /* Ordering by a column a table does not have is a 400, not an empty
+         result — and members and their payments have no sort_order. */
       const order = key==='activity' ? 'at.desc'
                   : (key==='enquiries' || key==='bookings') ? 'created_at.desc'
                   : key==='timetable' ? 'day.asc,start_time.asc'
+                  : key==='members' ? 'created_at.desc'
+                  : key==='payments' ? 'paid_on.desc'
                   : 'sort_order.asc';
       const rows = await this.selectAll(m.table,order);
       /* null means the request failed - keep what is already cached rather
@@ -5851,9 +5929,17 @@ const Store = {
     return out;
   },
 
+  /* A member's record is not cached to disk. The portal may well be
+     opened on the box's own computer, and one member's payment history
+     should not still be sitting in local storage when the next one signs
+     in. The owner's copy is cached as before, because working offline in
+     a gym with bad signal is the whole point of it. */
+  ephemeral:false,
+
   persist(silent){
     this.data.meta = this.data.meta || {};
     this.data.meta.lastSaved = Date.now();
+    if(this.ephemeral){ if(!silent) UI.savedPing(); return true; }
     const ok = DB.write(this.data);
     if(!ok){
       UI.toast('err','Could not save','This browser has run out of storage. Remove some uploaded images and try again.');
@@ -6404,10 +6490,17 @@ const UI = {
 const Portal = {
   modules:[],
   byId:{},
+  /* `roles` says who a module is for. Left off, it is the owner's - which
+     keeps every existing module owner-only without having to touch any of
+     them, and makes forgetting to set it fail closed rather than open. */
   register(mod){
+    mod.roles = mod.roles || ['owner'];
     this.modules.push(mod);
     this.byId[mod.id] = mod;
     return mod;
+  },
+  forRole(role){
+    return this.modules.filter(m=>m.roles.indexOf(role) >= 0);
   }
 };
 
@@ -11134,6 +11227,349 @@ on conflict (user_id) do update set email = excluded.email;`;
 };
 
 /* ==================================================================
+   THE MEMBER'S SIDE OF THE PORTAL
+
+   The same application, a different set of pages. A member signs in here
+   like the owner does and gets their membership, the timetable, what is
+   coming up and what the packages cost - all read-only except their own
+   details.
+
+   Every module below is marked roles:['member']. Nothing they can reach
+   writes to a content table, and the database would refuse it anyway:
+   is_owner() is false for them, so the policies that guard every content
+   table reject the write regardless of what this file does.
+   ================================================================== */
+
+/* The signed-in member's own record, or null. Row level security means
+   this collection only ever holds one row for them. */
+const Me = {
+  record(){ return Store.list('members')[0] || null; },
+  payments(){
+    return Store.list('payments').slice()
+      .sort((a,b)=>String(b.paidOn||'').localeCompare(String(a.paidOn||'')));
+  },
+  status(){
+    const m = Me.record();
+    return (m && m.status) || 'pending';
+  }
+};
+
+const MEMBER_STATUS = {
+  pending:  { label:'Awaiting approval', tone:'warn',
+              note:'Your account is with us. A coach activates it once your first payment is arranged.' },
+  active:   { label:'Active', tone:'ok', note:'' },
+  paused:   { label:'Paused', tone:'warn',
+              note:'Your membership is on hold. Speak to a coach when you are ready to start again.' },
+  cancelled:{ label:'Cancelled', tone:'dan',
+              note:'This membership has ended. You are welcome back any time.' }
+};
+
+/* ---- My Membership ------------------------------------------------- */
+Portal.register({
+  id:'mymembership', title:'My Membership', sub:'Your plan and your payments', icon:'reserve',
+  group:'My account', roles:['member'], instant:true,
+  render(){
+    const m = Me.record();
+    if(!m) return H.empty('users','Setting your account up',
+      'Give this a moment. If it does not appear, sign out and back in.');
+    const st = MEMBER_STATUS[m.status] || MEMBER_STATUS.pending;
+    const payments = Me.payments();
+    const due = U.daysUntil(m.nextPaymentAt);
+    const active = m.status === 'active';
+
+    let dueText = '', dueTone = '';
+    if(!active) dueText = 'Nothing due while your membership is '+st.label.toLowerCase()+'.';
+    else if(due === null) dueText = 'No date set yet. A coach will confirm it.';
+    else if(due < 0){ dueText = Math.abs(due)+' day'+(Math.abs(due)===1?'':'s')+' overdue'; dueTone = 'dan'; }
+    else if(due === 0){ dueText = 'Due today'; dueTone = 'warn'; }
+    else if(due <= 7){ dueText = 'Due in '+due+' day'+(due===1?'':'s'); dueTone = 'warn'; }
+    else dueText = 'Due in '+due+' days';
+
+    return `
+    ${H.head('Your membership','Everything about your plan. Your package, dates and amounts are set by the box — your own details below are yours to change.')}
+
+    ${st.note?`<div class="note ${st.tone==='dan'?'dan':'warn'}" style="margin-bottom:18px">
+      ${ICON.info}<div>${U.esc(st.note)}</div></div>`:''}
+
+    <div class="stats" style="margin-bottom:18px">
+      ${H.stat({label:'Your package',value:m.membershipName||'Not set yet',icon:'reserve',
+        tone:active?'acc':'', sub:Number(m.paymentAmount)?U.money(m.paymentAmount)+' per '+(m.paymentPeriod||'month'):''})}
+      ${H.stat({label:'Status',value:st.label,icon:'checkCircle',tone:st.tone})}
+      ${H.stat({label:'Member since',value:m.startedAt?U.date(m.startedAt):'Not started yet',icon:'calendar'})}
+      ${H.stat({label:'Next payment',
+        value:active&&m.nextPaymentAt?U.date(m.nextPaymentAt):'—',
+        icon:'money', tone:dueTone, sub:dueText})}
+    </div>
+
+    <div class="grid g2" style="align-items:start">
+      ${H.card('Payment history',payments.length?(payments.length+' recorded'):'',
+        payments.length
+          ? `<div class="grid" style="gap:8px">${payments.map(x=>H.listItem({
+              icon:'money', tone:'ok',
+              title:U.money(x.amount)+' on '+U.date(x.paidOn),
+              sub:x.periodStart?('covers '+U.date(x.periodStart)+
+                   (x.periodEnd?' to '+U.date(x.periodEnd):'')):'',
+              right:x.method?`<span class="chip">${U.esc(x.method)}</span>`:''
+            })).join('')}</div>`
+          : `<p style="color:var(--text-3);font-size:13px;margin:0">Nothing recorded yet. Payments appear here as a coach records them.</p>`)}
+
+      ${H.card('Your details','You can change these','' +
+        `<div class="grid" style="gap:12px">
+          ${H.field('Your name',H.input('name',m.name,''))}
+          ${H.field('Phone',H.input('phone',m.phone,''))}
+          <div class="grid g2" style="gap:12px">
+            ${H.field('Emergency contact',H.input('emergencyName',m.emergencyName,''))}
+            ${H.field('Their number',H.input('emergencyPhone',m.emergencyPhone,''))}
+          </div>
+          ${H.field('Anything we should know',H.ta('medicalNotes',m.medicalNotes,
+            'Injuries or conditions a coach should scale around',3),'Only the coaches see this.')}
+          <div class="row"><button class="btn btn-pri" data-act="saveme">${ICON.check} Save my details</button></div>
+        </div>`)}
+    </div>
+
+    <div style="height:14px"></div>
+    ${H.card('Something not right?','',
+      H.where('Your package, dates and amounts are set by the box. If anything above looks wrong, '+
+        (Store.data.contact&&Store.data.contact.phone
+          ? 'phone or WhatsApp <b>'+U.esc(Store.data.contact.phone)+'</b>' : 'speak to a coach')+
+        ' and we will correct it.'))}
+    `;
+  },
+  mount(root){
+    const m = Me.record();
+    if(!m) return;
+    const draft = {};
+    H.bind(root,(k,v)=>{ draft[k] = v; },()=>{});
+    U.on(root,'click','[data-act="saveme"]',async(e,b)=>{
+      b.disabled = true; b.textContent = 'Saving...';
+      try{
+        await Cloud.updateMemberProfile({
+          name: draft.name !== undefined ? draft.name : m.name,
+          phone: draft.phone !== undefined ? draft.phone : m.phone,
+          emergencyName: draft.emergencyName !== undefined ? draft.emergencyName : m.emergencyName,
+          emergencyPhone: draft.emergencyPhone !== undefined ? draft.emergencyPhone : m.emergencyPhone,
+          medicalNotes: draft.medicalNotes !== undefined ? draft.medicalNotes : m.medicalNotes
+        });
+        Object.assign(m,draft);
+        UI.toast('ok','Saved','Your details are updated.');
+      }catch(ex){ UI.toast('err','Could not save',ex.message); }
+      b.disabled = false; b.innerHTML = ICON.check+' Save my details';
+    });
+  }
+});
+
+/* ---- Timetable, read-only ------------------------------------------- */
+Portal.register({
+  id:'mytimetable', title:'Timetable', sub:'The weekly class board', icon:'calendar',
+  group:'The box', roles:['member'], instant:true,
+  state:{ day:null },
+  render(){
+    const today = new Date().getDay();
+    const s = this.state;
+    const day = s.day === null ? today : s.day;
+    const order = [1,2,3,4,5,6,0];
+    const slots = Store.list('timetable');
+    const byDay = {};
+    slots.forEach(t=>{ (byDay[t.day] = byDay[t.day]||[]).push(t); });
+    Object.keys(byDay).forEach(d=>byDay[d].sort((a,b)=>String(a.start).localeCompare(String(b.start))));
+    const rows = byDay[day] || [];
+    const app = (Store.data.business||{}).bookingApp || {};
+
+    return `
+    ${H.head('Timetable','The same board that hangs in the box.')}
+    ${app.name?H.card('Booking','',
+      H.where('Classes are booked on <b>'+U.esc(app.name)+'</b>.'+
+        (app.url?' <a href="'+U.esc(app.url)+'" target="_blank" rel="noopener">Open it</a>.':''))):''}
+    <div style="height:14px"></div>
+    <div class="segbar" style="margin-bottom:16px;overflow-x:auto;max-width:100%">
+      ${order.map(d=>`<button class="${d===day?'on':''}" data-day="${d}">
+        ${U.esc(BUSINESS.vocab.days[d].slice(0,3))}${d===today?' · today':''}
+        <span class="n">${(byDay[d]||[]).length||''}</span></button>`).join('')}
+    </div>
+    ${rows.length ? `<div class="grid" style="gap:9px">
+      ${rows.map(t=>{
+        const free = Math.max(0,(Number(t.capacity)||0)-(Number(t.booked)||0));
+        const full = t.status==='full' || (Number(t.capacity)>0 && free===0);
+        return H.listItem({
+          icon:t.status==='cancelled'?'x':'clock',
+          tone:t.status==='cancelled'?'dan':full?'warn':'acc',
+          title:t.start+(t.end?' – '+t.end:'')+' · '+t.className,
+          sub:[t.coachName,t.note].filter(Boolean).join(' · '),
+          right:t.status==='cancelled'?`<span class="chip dan">Cancelled</span>`
+            :full?`<span class="chip warn">Full</span>`
+            :Number(t.capacity)?`<span class="chip">${free} of ${t.capacity} open</span>`:''
+        });
+      }).join('')}</div>`
+      : H.empty('clock','Nothing on '+BUSINESS.vocab.days[day],
+          day===0?'Sunday is a rest day. The box is closed.':'No classes are scheduled.')}
+    `;
+  },
+  mount(root){
+    const s = this.state;
+    U.on(root,'click','[data-day]',(e,b)=>{ s.day = Number(b.dataset.day); Router.refresh(); });
+  }
+});
+
+/* ---- Classes, read-only --------------------------------------------- */
+Portal.register({
+  id:'myclasses', title:'Classes', sub:'What the box runs', icon:'dumbbell',
+  group:'The box', roles:['member'], instant:true, skeleton:'cards',
+  render(){
+    const list = Store.list('classes');
+    return `
+    ${H.head('Classes','Every class on the timetable, and what each one is.')}
+    ${list.length ? `<div class="rec-grid">
+      ${list.map(c=>{
+        const coach = c.coachId ? Store.find('coaches',c.coachId) : null;
+        return H.rec({
+          id:c.id, name:c.name, image:c.image, icon:'dumbbell', meta:c.category,
+          tags:c.featured?[{text:'Popular',tone:'acc'}]:[],
+          specs:[
+            { icon:'clock', text:(c.duration||0)+' minutes' },
+            { icon:'users', text:c.maxMembers?('Max '+c.maxMembers):'No cap' },
+            { icon:'chart', text:c.difficulty||'All levels' },
+            { icon:'whistle', text:coach?coach.name:'—' }
+          ],
+          actions:(c.benefits||[]).length
+            ? `<div style="font-size:11.5px;color:var(--text-2);line-height:1.7">${
+                c.benefits.slice(0,3).map(x=>'· '+U.esc(x)).join('<br>')}</div>` : ''
+        });
+      }).join('')}</div>`
+      : H.empty('dumbbell','No classes listed','')}
+    `;
+  }
+});
+
+/* ---- Events ---------------------------------------------------------- */
+Portal.register({
+  id:'myevents', title:'Events', sub:'What is coming up', icon:'trophy',
+  group:'The box', roles:['member'], instant:true, skeleton:'cards',
+  badge(){ const n = Store.list('events').filter(e=>e.status==='upcoming').length;
+           return n ? { text:String(n), mut:true } : null; },
+  render(){
+    const all = Store.list('events');
+    const up = all.filter(e=>e.status==='upcoming');
+    const past = all.filter(e=>e.status==='past');
+    const card = e=>H.rec({
+      id:e.id, name:e.title, image:e.image, icon:'trophy', meta:e.category,
+      dim:e.status==='past',
+      tags:[ e.status==='past'?{text:'Archive'}:null,
+             e.status==='cancelled'?{text:'Cancelled',tone:'dan'}:null ].filter(Boolean),
+      specs:[
+        { icon:'calendar', text:e.dateText||U.date(e.startsAt)||'Date to be confirmed' },
+        { icon:'clock', text:e.timeText||'—' },
+        { icon:'pin', text:e.location||'At the box' },
+        { icon:'money', text:Number(e.price)?U.money(e.price):'Free' }
+      ],
+      actions:e.description
+        ? `<div style="font-size:11.5px;color:var(--text-2);line-height:1.65">${
+            U.esc(e.description.slice(0,150))}${e.description.length>150?'…':''}</div>` : ''
+    });
+    return `
+    ${H.head('Events','Competitions, open days and community days at the box.')}
+    ${up.length ? `<div class="rec-grid">${up.map(card).join('')}</div>`
+      : H.empty('calendar','Nothing on the calendar right now',
+          'The next competition or open day will appear here.')}
+    ${past.length ? `<div style="height:22px"></div>
+      ${H.card('Been and gone','',`<div class="rec-grid">${past.map(card).join('')}</div>`)}` : ''}
+    `;
+  }
+});
+
+/* ---- Membership plans ------------------------------------------------ */
+Portal.register({
+  id:'myplans', title:'Membership Plans', sub:'Every package and what it costs', icon:'money',
+  group:'The box', roles:['member'], instant:true,
+  render(){
+    const plans = Store.list('memberships');
+    const mine = Me.record();
+    const pt = Store.list('ptPackages');
+    return `
+    ${H.head('Membership plans','What the box offers. Yours is marked.')}
+    ${plans.length ? `<div class="rec-grid">
+      ${plans.map(m=>{
+        const isMine = mine && mine.membershipId === m.id;
+        return H.rec({
+          id:m.id, name:m.name, icon:'money', meta:m.tagline,
+          price:Number(m.price)?U.money(m.price):'On request',
+          priceSub:Number(m.price)?('per '+(m.period||'month')):'',
+          flag:isMine?'Your plan':null,
+          tags:[ isMine?{text:'Yours',tone:'acc'}:null,
+                 m.featured?{text:'Most popular'}:null ].filter(Boolean),
+          specs:(m.features||[]).slice(0,4).map(f=>({ icon:'check', text:f })),
+          actions:(m.tiers||[]).length
+            ? `<div style="font-size:11.5px;color:var(--text-2);line-height:1.8">${
+                m.tiers.map(t=>'· '+U.esc(t.label)+' — '+U.money(t.price)).join('<br>')}</div>` : ''
+        });
+      }).join('')}</div>` : H.empty('money','No packages listed','')}
+
+    ${pt.length ? `<div style="height:22px"></div>
+      ${H.card('Personal training','One-on-one coaching',
+        `<div class="grid" style="gap:8px">${pt.map(x=>H.listItem({
+          icon:'whistle', tone:x.featured?'acc':'',
+          title:x.name+' — '+(Number(x.price)?U.money(x.price):'Price on request'),
+          sub:x.description
+        })).join('')}</div>`)}` : ''}
+
+    <div style="height:14px"></div>
+    ${H.card('Want to change your plan?','',
+      H.where('Speak to a coach'+(Store.data.contact&&Store.data.contact.phone
+        ? ' on <b>'+U.esc(Store.data.contact.phone)+'</b>' : '')+
+        ' and we will move you across. Changes take effect from your next payment date.'))}
+    `;
+  }
+});
+
+/* ---- Trading hours and how to reach the box -------------------------- */
+Portal.register({
+  id:'mybox', title:'Trading Hours', sub:'When we are open, and where', icon:'clock',
+  group:'The box', roles:['member'], instant:true,
+  render(){
+    const hours = Store.data.hours || [];
+    const c = Store.data.contact || {};
+    const today = new Date().getDay();
+    const social = Store.data.social || {};
+    const links = ['facebook','instagram','tiktok','youtube'].filter(k=>social[k]);
+    const addr = [c.addressLine1,c.addressLine2,[c.city,c.postalCode].filter(Boolean).join(', '),
+                  c.province,c.country].filter(Boolean);
+    return `
+    ${H.head('Trading hours','When the doors are open, and how to reach us.')}
+    <div class="grid g2" style="align-items:start">
+      ${H.card('The week','Today is highlighted',
+        `<div class="grid" style="gap:0">${hours.map(h=>{
+          const isToday = BUSINESS.vocab.days.indexOf(h.day) === today;
+          return `<div class="hours-row ${isToday?'today':''}" style="display:flex;justify-content:space-between;
+            gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px">
+            <span style="${isToday?'color:var(--accent-2);font-weight:600':'color:var(--text-2)'}">
+              ${U.esc(h.day)}${isToday?' · today':''}</span>
+            <b style="${h.closed?'color:var(--text-3);font-weight:500':''}">${
+              h.closed?'Closed':U.esc(h.open)+' – '+U.esc(h.close)}</b>
+          </div>${h.note?`<div style="font-size:11.5px;color:var(--text-3);padding:0 0 8px">${U.esc(h.note)}</div>`:''}`;
+        }).join('')}</div>`)}
+
+      ${H.card('Reach us','',
+        `<div class="grid" style="gap:8px">
+          ${c.phone?H.listItem({ icon:'phone', tone:'acc', title:c.phone,
+            sub:c.phoneLabel||'', right:`<a class="btn btn-sm" href="tel:${U.esc(c.phone)}">Call</a>` }):''}
+          ${c.whatsapp?H.listItem({ icon:'whatsapp', tone:'ok', title:c.whatsapp, sub:'WhatsApp',
+            right:`<a class="btn btn-sm btn-ok" href="https://wa.me/${U.digits(c.whatsapp)}"
+              target="_blank" rel="noopener">Message</a>` }):''}
+          ${c.email?H.listItem({ icon:'mail', title:c.email, sub:'Email',
+            right:`<a class="btn btn-sm" href="mailto:${U.esc(c.email)}">Email</a>` }):''}
+          ${addr.length?H.listItem({ icon:'pin', title:addr[0], sub:addr.slice(1).join(', '),
+            right:c.mapLink?`<a class="btn btn-sm" href="${U.esc(c.mapLink)}" target="_blank"
+              rel="noopener">Map</a>`:'' }):''}
+          ${links.length?H.listItem({ icon:'globe', title:'Follow the box',
+            sub:links.map(k=>k.charAt(0).toUpperCase()+k.slice(1)).join(', '),
+            right:links.map(k=>`<a class="btn btn-sm" href="${U.esc(social[k])}" target="_blank"
+              rel="noopener" aria-label="${U.esc(k)}">${ICON[k]||ICON.globe}</a>`).join('') }):''}
+        </div>`)}
+    </div>
+    `;
+  }
+});
+
+/* ==================================================================
    MODULE: Database
    Connection, sync, health and backups. This is the screen the person
    who set the portal up uses; it is deliberately plain-spoken because
@@ -11473,7 +11909,8 @@ const Router = {
     /* hidden:true keeps a module reachable at its own address but out of the
        sidebar - for screens that belong to whoever set the portal up rather
        than to the person running the business. */
-    Portal.modules.filter(m=>!m.hidden).forEach(m=>{
+    Portal.forRole(Shell.role === 'member' ? 'member' : 'owner')
+      .filter(m=>!m.hidden).forEach(m=>{
       const g = m.group||'General';
       let grp = groups.find(x=>x.name===g);
       if(!grp){ grp={name:g,items:[]}; groups.push(grp); }
@@ -11496,6 +11933,19 @@ const Router = {
   },
 
   paintBadges(){
+    if(Shell.role === 'member'){
+      Portal.forRole('member').forEach(m=>{
+        const slot = U.el(`[data-badge="${m.id}"]`);
+        if(!slot) return;
+        const b = m.badge ? m.badge() : null;
+        slot.outerHTML = b
+          ? `<span class="sb-badge ${b.mut?'mut':''}" data-badge="${m.id}">${U.esc(b.text)}</span>`
+          : `<span data-badge="${m.id}"></span>`;
+      });
+      const bell = U.el('#bellDot');
+      if(bell) bell.style.display = 'none';
+      return;
+    }
     const st = Store.stats();
     Portal.modules.forEach(m=>{
       const slot = U.el(`[data-badge="${m.id}"]`);
@@ -11522,7 +11972,13 @@ const Router = {
   },
 
   go(id,params){
-    const mod = Portal.byId[id] || Portal.modules[0];
+    const role = Shell.role === 'member' ? 'member' : 'owner';
+    const allowed = Portal.forRole(role);
+    let mod = Portal.byId[id];
+    /* Typing another role's address into the bar must not open it. The
+       database would refuse the data anyway, but a member should never be
+       looking at a screen built for the owner in the first place. */
+    if(!mod || mod.roles.indexOf(role) < 0) mod = allowed[0] || Portal.modules[0];
     UI.closeAll();
     Router.teardown();
     this.current = mod.id;
@@ -11857,10 +12313,51 @@ const Shell = {
         });
     }
   },
+  /* Opening the portal as a member. Deliberately its own path rather than
+     a flag inside login(): what gets loaded, what the sidebar shows and
+     what the top bar offers are all different, and threading three
+     conditionals through one function is how the wrong thing ends up on
+     somebody's screen. */
+  async loginMember(){
+    Store.ephemeral = true;
+    U.el('#login').classList.add('hide');
+    U.el('#app').classList.add('on');
+    document.body.classList.add('member-mode');
+
+    try{
+      await Cloud.ensureMemberProfile();   /* creates their record the first time */
+      await Cloud.pullMember();
+    }catch(ex){
+      UI.toast('warn','Could not load everything',ex.message);
+    }
+
+    Router.buildNav();
+    Router.start();
+    Shell.paintStatus();
+
+    const me = Store.list('members')[0];
+    U.el('.sb-user b').textContent = (me && me.name) || (Cloud.email||'').split('@')[0] || 'Member';
+    U.el('.sb-user small').textContent = me
+      ? ((MEMBER_STATUS[me.status]||{}).label || me.status) : Cloud.email;
+    U.el('.avatar').textContent = U.initials((me && me.name) || Cloud.email);
+
+    const st = me && MEMBER_STATUS[me.status];
+    UI.toast(me && me.status==='active' ? 'ok' : 'info',
+      'Signed in', st ? st.label : Cloud.email);
+  },
+
   async logout(){
     const btn = U.el('#btnLogout');
     if(btn) btn.innerHTML = ICON.refresh;
     await Cloud.signOut();                       /* revokes the token server side */
+    /* A member's copy was never written to disk, but the in-memory one has
+       to go before the next person sees the login screen. */
+    if(Shell.role === 'member'){
+      Store.ephemeral = false;
+      Store.data = SEED();
+      document.body.classList.remove('member-mode');
+    }
+    Shell.role = 'owner';
     Shell.lock();
   },
 
@@ -11924,7 +12421,10 @@ const Shell = {
       const site = (Store.data.business||{}).website || BUSINESS.website;
       window.open(site,'_blank','noopener');
     });
-    U.el('#btnBell').addEventListener('click',()=>Modules.notifications());
+    U.el('#btnBell').addEventListener('click',()=>{
+      if(Shell.role === 'member') return;
+      Modules.notifications();
+    });
 
     /* The only way into the portal: Supabase Authentication. This posts to
        /auth/v1/token?grant_type=password, which is exactly what the SDK's
@@ -11976,26 +12476,21 @@ const Shell = {
       try{
         await Cloud.signIn(email,pass);
 
-        /* There are two kinds of account now. A member signing in here
-           would otherwise get the portal with every module empty, because
-           row level security correctly returns them nothing - which looks
-           exactly like a broken portal. Send them where they belong
-           instead of letting them guess. */
-        const owner = await Cloud.isOwner();
-        if(owner === false){
-          await Cloud.signOut();
-          const site = BUSINESS.website.replace(/\/+$/,'');
-          U.el('#loginPass').value = '';
-          Shell.setRole('member');
-          UI.toast('info','That is a member account',
-            'Your membership is on the website, not in this portal.');
-          return;
-        }
+        /* Two kinds of account, two versions of this portal. Which one
+           you get is the database's answer, not a choice made here. */
+        const who = await Cloud.whoami();
+        const isOwner = who ? who.is_owner === true : (await Cloud.isOwner()) === true;
 
         Shell.lastEmail = email;
-        Shell.login();
-        setTimeout(()=>UI.toast('ok','Signed in',email),500);
-        Shell.afterAuth();
+        if(isOwner){
+          Shell.role = 'owner';
+          Shell.login();
+          setTimeout(()=>UI.toast('ok','Signed in',email),500);
+          Shell.afterAuth();
+        }else{
+          Shell.role = 'member';
+          await Shell.loginMember();
+        }
       }catch(ex){
         /* Order matters here, and getting it wrong is expensive.
            "Invalid API key" and "Invalid login credentials" both contain
@@ -12135,11 +12630,18 @@ Shell.init();
         /* A stored Supabase session reopens the portal straight away and
            survives a refresh. No session means the login screen, always. */
         if(Cloud.authed){
-          Shell.login();
-          /* renew the token if this session has been sitting for a while */
           if(Date.now() - (Cloud.session.at||0) > 40*60*1000) Cloud.refresh();
-          /* Covers the returning owner who never signs in again. */
-          Shell.afterAuth();
+          /* A stored session says who, not what. Ask the database which
+             portal this account gets, exactly as a fresh sign-in does. */
+          Cloud.whoami().then(who=>{
+            if(who && who.is_owner === false && who.is_member){
+              Shell.role = 'member';
+              return Shell.loginMember();
+            }
+            Shell.role = 'owner';
+            Shell.login();
+            Shell.afterAuth();
+          }).catch(()=>{ Shell.role = 'owner'; Shell.login(); Shell.afterAuth(); });
         }else{
           Shell.paintLogin();
           U.el('#login').classList.remove('hide');
