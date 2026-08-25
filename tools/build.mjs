@@ -528,16 +528,17 @@ if (portal.includes(OPEN) && portal.includes(CLOSE)) {
   }
 
   let portalSrc = readFileSync(portalPath, 'utf8');
-  const before = portalSrc;
-  portalSrc = portalSrc.replace(
-    /(supabase:\{ url:')[^']*(', key:')[^']*('\s*\},)/,
-    `$1${url}$2${key}$3`
-  );
-  if (portalSrc === before && url) {
-    console.error('  connection       ! could not write it into index.html — check the supabase block');
+  const slot = /(supabase:\{ url:')[^']*(', key:')[^']*('\s*\},)/;
+
+  /* Whether the write landed is a question about the pattern matching, not
+     about the text changing. A second build with the same values produces
+     an identical file, which is success, and reporting it as a failure sent
+     me looking for a bug that was not there. */
+  if (!slot.test(portalSrc)) {
+    console.error('  connection       ! the supabase block in index.html is not in the shape this expects');
     process.exitCode = 1;
   } else {
-    writeFileSync(portalPath, portalSrc);
+    writeFileSync(portalPath, portalSrc.replace(slot, `$1${url}$2${key}$3`));
     console.log('  connection      ',
       url ? url + ' baked into the portal and the website'
           : 'not set — fill in cfi-website/assets/js/cfi-config.js');

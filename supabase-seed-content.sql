@@ -7,7 +7,7 @@
 -- Run this after supabase-schema.sql. Safe to run more than once — every
 -- row is an upsert keyed on a stable id, so nothing is ever duplicated.
 --
--- Generated 2026-08-24
+-- Generated 2026-08-25
 -- =========================================================================
 
 insert into public.site_settings (key, value) values

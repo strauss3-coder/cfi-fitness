@@ -574,6 +574,13 @@
         return 'Check your inbox and click the confirmation link first.';
       if (/password/i.test(msg) && /short|least|weak/i.test(msg))
         return 'That password is too short. Use at least eight characters.';
+      /* Two different rate limits arrive here and they mean opposite
+         things to whoever is reading. One is "you are typing too fast";
+         the other is the project's email quota, which is nothing the
+         person signing up did and nothing waiting will fix on a busy day. */
+      if (/email_send_rate_limit|email rate limit/i.test(msg))
+        return 'We could not send the confirmation email just now — our email allowance is used up. ' +
+               'Phone or WhatsApp us and we will set your account up by hand.';
       if (/rate|too many/i.test(msg))
         return 'Too many attempts. Wait a minute and try again.';
       if (/expired/i.test(msg))

@@ -27,8 +27,8 @@
 (function (w) {
   var settings = {
 
-    url: '',
-    key: ''
+    url: 'https://gqadpjeibnylocrylsyp.supabase.co',
+    key: 'sb_publishable_4WJXTVbJ0puUBBwdotL9bg_WTS2bs19'
 
   };
 
