@@ -1122,17 +1122,38 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
       </button>
     </div>
 
-    <div id="memberPanel" class="member-panel hide">
-      <p>Members sign in on the website, not here. Your membership, your
-         payment dates and your own details are all on one page there.</p>
-      <a class="btn btn-pri btn-lg btn-block" id="memberGo" href="#" target="_blank" rel="noopener">
-        Open the member area
-      </a>
-      <p class="member-panel-note">
-        No account yet? You can create one on that page. It takes a minute, and a
-        coach activates it once your first payment is arranged.
-      </p>
-    </div>
+    <!-- Members sign in with the same form the owner uses; the database
+         decides which portal each one gets. Creating an account is the
+         only thing that needs its own fields, behind a toggle rather than
+         a second screen. -->
+    <form class="login-form hide" id="memberSignupForm" autocomplete="off">
+      <div class="field">
+        <label for="msName">Your name</label>
+        <input class="inp" type="text" id="msName" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="msPhone">Phone number</label>
+        <input class="inp" type="tel" id="msPhone" autocomplete="tel">
+      </div>
+      <div class="field">
+        <label for="msEmail">Email address</label>
+        <input class="inp" type="email" id="msEmail" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="msPass">Choose a password</label>
+        <input class="inp" type="password" id="msPass" autocomplete="new-password">
+        <span class="hint">At least eight characters.</span>
+      </div>
+      <div class="login-err" id="msErr" role="alert" aria-live="polite"></div>
+      <button class="btn btn-pri btn-lg btn-block" type="submit" id="msBtn">Create my account</button>
+      <button class="btn btn-ghost btn-block" type="button" id="msBack" style="font-size:12.5px">
+        I already have an account</button>
+      <p class="member-panel-note">Creating an account does not start a membership.
+        A coach activates it once your first payment is arranged.</p>
+    </form>
+
+    <button class="btn btn-ghost btn-block hide" type="button" id="memberSignupLink"
+      style="font-size:12.5px;margin-top:8px">New here? Create an account</button>
 
     <!-- First run only. The project details live on the Database page,
          which is behind this screen, so an unconfigured portal has to be
@@ -2023,6 +2044,22 @@ const Cloud = {
     this.setStatus('online');
     return r;
   },
+  /* Create a member account. Whether a session comes straight back
+     depends on the project's Confirm email setting, so the caller is told
+     which happened rather than left to guess from a missing token. */
+  async signUp(email,password,fullName,phone){
+    const r = await this.json('/auth/v1/signup','POST',{
+      email, password, data:{ full_name:fullName||'', phone:phone||'' }
+    });
+    if(r && r.access_token){
+      this.setSession({ access_token:r.access_token, refresh_token:r.refresh_token,
+                        email:(r.user&&r.user.email)||email, at:Date.now() });
+      this.setStatus('online');
+      return { signedIn:true };
+    }
+    return { signedIn:false, confirmEmail:true };
+  },
+
   async refresh(){
     if(!this.session || !this.session.refresh_token) return false;
     try{
@@ -12071,200 +12108,44 @@ const Shell = {
   lastAuthError:'',
   role:'owner',
 
-  /* Where the member area is, from wherever this file happens to be open.
-
-     The website ships beside the portal, so the relative path is right in
-     every normal case: double-clicked off the desktop, served locally, or
-     deployed together. It is wrong only when the portal is hosted
-     somewhere the website is not, and rather than guess by sniffing the
-     hostname - which is what sent this button to a domain that did not
-     exist yet - checkMemberUrl() asks whether the relative one is really
-     there and swaps it for the live address if it is not. */
-  memberUrl(){
-    return BUSINESS.siteFolder + '/account.html';
-  },
-
-  memberUrlRemote(){
-    const site = ((Store.data && Store.data.business) || {}).website || BUSINESS.website;
-    return String(site).replace(/\/+$/,'') + '/account.html';
-  },
-
-  /* file:// cannot be probed with fetch, and does not need to be: a
-     relative path beside a file that opened is a file that exists. */
-  async checkMemberUrl(){
-    const go = U.el('#memberGo');
-    if(!go || location.protocol === 'file:') return;
-    try{
-      const res = await fetch(Shell.memberUrl(),{ method:'HEAD' });
-      if(!res.ok) go.href = Shell.memberUrlRemote();
-    }catch(e){
-      go.href = Shell.memberUrlRemote();
-    }
-  },
-
-  /* Owner shows the sign-in form. Member shows the way to the right page,
-     because a member has no business signing in to the CMS at all. */
   setRole(role){
     Shell.role = role;
     const member = role === 'member';
+
     U.els('#roleTabs button').forEach(b=>{
       const on = b.dataset.role === role;
       b.classList.toggle('on',on);
       b.setAttribute('aria-selected',on?'true':'false');
     });
-    U.el('#memberPanel').classList.toggle('hide',!member);
+
+    /* Both roles sign in with the same form against the same project. The
+       database decides which portal they get, so the only things that
+       differ here are the wording and whether creating an account is on
+       offer. Sending members away to the website was the wrong shape -
+       the portal is where their membership lives now. */
+    Shell.showMemberSignup(false);
+    U.el('#memberSignupLink').classList.toggle('hide',!member);
+
     U.el('#loginSub').textContent = member
-      ? 'Members sign in on the website.'
+      ? 'Sign in to see your membership, the timetable and what is coming up.'
       : 'Sign in with your Supabase account to manage the '+BUSINESS.name+' website.';
-    /* The footnote belongs to whichever form is showing. Left alone it
-       tells a member to go and find their Supabase API settings. */
     const hint = U.el('#loginHint');
-    if(hint && member) hint.textContent = 'Two different accounts. This portal is for whoever runs the box.';
-    /* Everything owner-only goes away, including anything the last failed
-       attempt left on screen. */
-    ['#setupForm','#loginForm','#loginForgot','#loginDiagBtn','#loginDiag'].forEach(sel=>{
-      const el = U.el(sel); if(el) el.classList.toggle('hide',member);
-    });
-    if(!member) Shell.paintLogin();
-    const go = U.el('#memberGo');
-    if(go){ go.href = Shell.memberUrl(); if(member) Shell.checkMemberUrl(); }
+    if(hint) hint.textContent = member
+      ? 'Your membership only. Nothing on the website can be changed from a member account.'
+      : 'Secured by Supabase Authentication.';
+
+    Shell.paintLogin();
   },
 
-
-
-  /* Why a sign-in failed.
-
-     Three completely different problems arrive at this screen looking the
-     same: a wrong password, a publishable key the project rejects, and a
-     portal pointed at a project that has never heard of this account.
-     Guessing between them wastes an afternoon, so each is tested on its
-     own and reported separately.
-
-     Everything here is read-only and needs no account. */
-  async diagnose(){
-    const host = U.el('#loginDiag');
-    const cfg = Cloud.cfg || {};
-    const email = (U.el('#loginEmail').value||'').trim();
-    const rows = [];
-
-    const paint = (verdict)=>{
-      host.classList.remove('hide');
-      host.innerHTML = `<h4>Connection check</h4>` +
-        rows.map(r=>`
-          <div class="diag-row">
-            <span class="diag-ic diag-${r.state}">${
-              r.state==='ok' ? ICON.checkCircle :
-              r.state==='bad' ? ICON.x :
-              r.state==='warn' ? ICON.warn : ICON.refresh}</span>
-            <div style="min-width:0">
-              <b>${U.esc(r.title)}</b>
-              ${r.detail?`<small>${r.detail}</small>`:''}
-            </div>
-          </div>`).join('') +
-        (verdict?`<div class="diag-verdict ${verdict.bad?'bad':''}">
-            <b>${U.esc(verdict.title)}</b>${verdict.body}</div>`:'');
-    };
-
-    /* 1. Is a project configured at all? */
-    if(!Cloud.on){
-      rows.push({ state:'bad', title:'No project connected',
-        detail:'This portal has no Supabase project to sign in to.' });
-      return paint({ bad:true, title:'Nothing to sign in to',
-        body:'Enter your project URL and publishable key on this screen first.' });
-    }
-    rows.push({ state:'ok', title:'Connected to a project',
-      detail:`<code>${U.esc(cfg.url)}</code><br>Check this is the same project you ran the SQL in. Having two is the most common cause of this.` });
-    paint();
-
-    /* 2. Is that address actually a Supabase project? */
-    rows.push({ state:'wait', title:'Checking the project is reachable', detail:'' });
-    paint();
-    let reachable = false;
-    try{
-      const res = await fetch(cfg.url+'/auth/v1/health');
-      reachable = res.ok;
-      rows[rows.length-1] = reachable
-        ? { state:'ok', title:'The project answered', detail:'The address is right and the project is running.' }
-        : { state:'bad', title:'The project answered with '+res.status,
-            detail:'That address does not look like a live Supabase project.' };
-    }catch(e){
-      rows[rows.length-1] = { state:'bad', title:'Could not reach that address',
-        detail:'Check the project URL for typos, and check your internet.' };
-    }
-    paint();
-    if(!reachable) return paint({ bad:true, title:'The project could not be reached',
-      body:'Fix the project URL before looking at anything else.' });
-
-    /* 3. Does the project accept this key? */
-    rows.push({ state:'wait', title:'Checking the publishable key', detail:'' });
-    paint();
-    let keyOk = false;
-    try{
-      const res = await fetch(cfg.url+'/rest/v1/',{ headers:{ apikey:cfg.key } });
-      keyOk = res.status !== 401;
-      rows[rows.length-1] = keyOk
-        ? { state:'ok', title:'The key was accepted', detail:'' }
-        : { state:'bad', title:'The project rejected this key',
-            detail:'Copy the <b>publishable</b> key again from Project Settings, API. Not the service_role key.' };
-    }catch(e){
-      rows[rows.length-1] = { state:'warn', title:'Could not test the key', detail:U.esc(e.message) };
-    }
-    paint();
-    if(!keyOk) return paint({ bad:true, title:'The key is the problem',
-      body:'Sign-in cannot work until the project accepts the key. Reconnect with the publishable key from Project Settings, API.' });
-
-    /* 4. Has the database been set up? An anonymous visitor is allowed to
-          read site_settings, so this reaches the schema without an account. */
-    rows.push({ state:'wait', title:'Checking the database', detail:'' });
-    paint();
-    let schema = false;
-    try{
-      const res = await fetch(cfg.url+'/rest/v1/site_settings?select=key&limit=1',
-        { headers:{ apikey:cfg.key, Authorization:'Bearer '+cfg.key } });
-      schema = res.ok;
-      const body = res.ok ? await res.json() : null;
-      rows[rows.length-1] = res.ok
-        ? { state: body && body.length ? 'ok' : 'warn',
-            title: body && body.length ? 'The database is set up' : 'The database is set up but empty',
-            detail: body && body.length ? '' : 'Run supabase-seed-content.sql to load your content.' }
-        : { state:'bad', title:'The database has not been set up',
-            detail:'Run <b>supabase-schema-plain.sql</b> in the Supabase SQL Editor. This project has no tables yet.' };
-    }catch(e){
-      rows[rows.length-1] = { state:'warn', title:'Could not check the database', detail:U.esc(e.message) };
-    }
-    paint();
-
-    /* 5. What exactly did the sign-in say? */
-    const last = Shell.lastAuthError || '';
-    if(last){
-      const known =
-        /api key|apikey/i.test(last) ? 'The project rejected the key, not the password.'
-        : /not confirmed/i.test(last) ? 'The account exists but has not been confirmed.'
-        : /invalid login credentials|invalid_grant/i.test(last)
-            ? 'This project has no account with that email and password combination.'
-        : '';
-      rows.push({ state:'bad', title:'The project said',
-        detail:`<code>${U.esc(last)}</code>${known?'<br>'+known:''}` });
-      paint();
-    }
-
-    /* The verdict, and what to do about it. */
-    if(!schema){
-      return paint({ bad:true, title:'The database has not been set up yet',
-        body:'Run <b>supabase-schema-plain.sql</b>, then <b>create-my-account.sql</b>, then <b>supabase-seed-content.sql</b> in the Supabase SQL Editor, in that order.' });
-    }
-    if(/not confirmed/i.test(last)){
-      return paint({ bad:true, title:'Confirm the account',
-        body:'In Supabase, open <b>Authentication, Users</b>, find '+U.esc(email||'the account')+
-             ' and confirm it. Then sign in again.' });
-    }
-    return paint({ bad:true, title:'The project works. The account does not match.',
-      body:'The address and key are right and the database is there, so what is left is the account itself. '+
-           'Two things to check, in this order:<br><br>'+
-           '<b>1.</b> Is <code>'+U.esc(cfg.url)+'</code> the project you ran the SQL in? Open it in Supabase and look at <b>Authentication, Users</b> for '+
-           U.esc(email||'your address')+'. If it is not listed, you have two projects.<br><br>'+
-           '<b>2.</b> If it is listed, set the password there: the three dots at the end of the row, then <b>Reset password</b>. '+
-           'Supabase always produces a password it accepts itself. Then run <b>add-me-as-owner.sql</b> and sign in again.' });
+  /* Switches between signing in and creating an account on the Member tab. */
+  showMemberSignup(on){
+    U.el('#memberSignupForm').classList.toggle('hide',!on);
+    U.el('#memberSignupLink').classList.toggle('hide',on || Shell.role !== 'member');
+    U.el('#loginForm').classList.toggle('hide',on);
+    U.el('#loginForgot').classList.toggle('hide',on);
+    U.el('#loginDiagBtn').classList.add('hide');
+    U.el('#loginDiag').classList.add('hide');
+    if(on) U.el('#loginSub').textContent = 'Create your member account. It takes a minute.';
   },
 
   openSidebar(){ U.el('#sidebar').classList.add('on'); U.el('#scrim').classList.add('on'); },
@@ -12374,21 +12255,23 @@ const Shell = {
     const em = (Cloud.session && Cloud.session.email) || Shell.lastEmail || '';
     if(em) U.el('#loginEmail').value = em;
 
-    const go = U.el('#memberGo');
-    if(go) go.href = Shell.memberUrl();
-
-    /* Nothing below belongs to the member view, and repainting it would
-       put the owner's form back on screen underneath the member panel. */
-    if(Shell.role === 'member') return;
-
-    /* Two states on one screen: connect the project, then sign in. */
+    /* Two states on one screen: connect the project, then sign in.
+       Repainting while the member signup form is open would put the
+       sign-in form back underneath it, so that case is left alone. */
+    const signingUp = !U.el('#memberSignupForm').classList.contains('hide');
     const ready = Cloud.on;
     U.el('#setupForm').classList.toggle('hide',ready);
-    U.el('#loginForm').classList.toggle('hide',!ready);
-    U.el('#loginForgot').classList.toggle('hide',!ready);
-    U.el('#loginSub').textContent = ready
-      ? 'Sign in with your Supabase account to manage the '+BUSINESS.name+' website.'
-      : 'First, connect this portal to your Supabase project. You only do this once on this device.';
+    if(!signingUp){
+      U.el('#loginForm').classList.toggle('hide',!ready);
+      U.el('#loginForgot').classList.toggle('hide',!ready);
+    }
+    if(!ready){
+      U.el('#loginSub').textContent =
+        'First, connect this portal to your Supabase project. You only do this once on this device.';
+    }else if(Shell.role !== 'member' && !signingUp){
+      U.el('#loginSub').textContent =
+        'Sign in with your Supabase account to manage the '+BUSINESS.name+' website.';
+    }
     U.el('#loginHint').innerHTML = ready
       ? 'Secured by Supabase Authentication.'
       : 'Project Settings, API in your Supabase dashboard.';
@@ -12529,6 +12412,54 @@ const Shell = {
     });
 
     U.on(U.el('#roleTabs'),'click','button[data-role]',(e,b)=>Shell.setRole(b.dataset.role));
+
+    U.el('#memberSignupLink').addEventListener('click',()=>Shell.showMemberSignup(true));
+    U.el('#msBack').addEventListener('click',()=>Shell.showMemberSignup(false));
+
+    U.el('#memberSignupForm').addEventListener('submit',async e=>{
+      e.preventDefault();
+      const err = U.el('#msErr');
+      const btn = U.el('#msBtn');
+      const name = U.el('#msName').value.trim();
+      const phone = U.el('#msPhone').value.trim();
+      const email = U.el('#msEmail').value.trim();
+      const pass = U.el('#msPass').value;
+
+      if(!name)  return err.textContent = 'Tell us your name.';
+      if(!email) return err.textContent = 'We need an email address.';
+      if(pass.length < 8) return err.textContent = 'Use at least eight characters.';
+
+      btn.disabled = true; btn.textContent = 'Creating...'; err.textContent = '';
+      try{
+        const r = await Cloud.signUp(email,pass,name,phone);
+        if(r.signedIn){
+          Shell.role = 'member';
+          Shell.lastEmail = email;
+          await Cloud.ensureMemberProfile();
+          /* Their name and number came off this form, so they do not have
+             to type them again on the other side. */
+          try{ await Cloud.updateMemberProfile({ name, phone }); }catch(ignored){}
+          await Shell.loginMember();
+        }else{
+          btn.disabled = false; btn.textContent = 'Create my account';
+          err.style.color = 'var(--success)';
+          err.textContent = 'Account created. Check '+email+
+            ' for a confirmation link, then come back and sign in.';
+        }
+      }catch(ex){
+        btn.disabled = false; btn.textContent = 'Create my account';
+        err.style.color = '';
+        const m = String(ex.message||'');
+        err.textContent =
+            /already registered|already exists/i.test(m)
+              ? 'There is already an account with that address. Sign in instead, or reset your password.'
+          : /email_send_rate_limit|email rate limit/i.test(m)
+              ? 'We could not send the confirmation email just now. Phone the box and we will set you up by hand.'
+          : /is invalid/i.test(m)
+              ? 'That email address was not accepted. Check it for typos.'
+          : m;
+      }
+    });
 
     U.el('#loginDiagBtn').addEventListener('click',()=>{
       const btn = U.el('#loginDiagBtn');
