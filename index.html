@@ -2157,7 +2157,7 @@ const Cloud = {
     this.setStatus('syncing');
     const next = SEED();
 
-    const settings = await this.selectAll('site_settings');
+    const settings = await this.selectPublic('site_settings');
     (settings||[]).forEach(row=>{
       if(!row.key) return;
       const v = row.value;
@@ -2177,7 +2177,9 @@ const Cloud = {
       testimonials:'website_testimonials', pageSections:'website_sections'
     };
     for(const key of Object.keys(views)){
-      const rows = await this.selectAll(views[key]);
+      let rows = null;
+      try{ rows = await this.selectPublic(views[key]); }
+      catch(e){ rows = null; }
       if(rows !== null) next[key] = rows.map(MAP[key] ? MAP[key].from : (r=>r));
     }
 
@@ -2220,6 +2222,27 @@ const Cloud = {
   del(table,id){
     return this.raw('/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:{Prefer:'return=minimal'}});
   },
+  /* Read as the public does, with the publishable key rather than the
+     signed-in session.
+
+     The classes, timetable, events, gallery and the rest are already
+     public - the website fetches them with this same key on every visit,
+     and it ships in its source. Reading them as the member instead was
+     what made every one of those pages empty: the policies guarding them
+     name `anon`, a signed-in member is `authenticated`, and no policy
+     admitted them.
+
+     Widening those policies is the tidier fix and supabase-member-read.sql
+     does it. This makes it unnecessary: content that is public is fetched
+     publicly, and only the member's own record uses their token. Nothing is
+     exposed that a visitor could not already see. */
+  selectPublic(table,order){
+    return this.raw('/rest/v1/'+table+'?select=*'+(order?'&order='+order:''),{
+      headers:{ apikey:this.cfg.key, Authorization:'Bearer '+this.cfg.key,
+                Accept:'application/json' }
+    });
+  },
+
   selectAll(table,order){
     return this.json('/rest/v1/'+table+'?select=*'+(order?'&order='+order:''));
   },
@@ -2335,7 +2358,7 @@ const Cloud = {
   async pullAll(opts){
     opts = opts||{};
     this.setStatus('syncing');
-    const settings = await this.selectAll('site_settings');
+    const settings = await this.selectPublic('site_settings');
     const probe = await this.selectAll('classes','created_at.desc');
 
     /* Nothing came back. That has two very different causes and the portal

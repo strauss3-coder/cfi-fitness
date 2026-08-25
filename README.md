@@ -52,6 +52,7 @@ deploy step and no second copy of the content to keep in step.
 | `add-me-as-owner.sql` | Gives an existing account permission to edit. Only needed if you made the login by hand. |
 | `check-my-account.sql` | Read-only. Run it when sign-in fails and it tells you why. |
 | `supabase-members.sql` | Adds member accounts. Run once, after the schema. |
+| `supabase-member-read.sql` | Optional tidy-up. Not needed — see below. |
 | `supabase-seed-content.sql` | Loads your classes, timetable, packages, events, photographs, articles and questions. Run once. |
 | `content/` | Where the launch content was written. See *Regenerating* below. |
 | `tools/build.mjs` | Turns `content/` into the SQL seed, the website pages and the portal's starting content. |
@@ -146,6 +147,14 @@ entered there is kept on that device and overrides the built-in one.
 Run `supabase-members.sql` in the SQL Editor. It adds the two member tables,
 locks them down and adds the three functions the member area uses. Skip this
 and everything else still works — there is simply no member area.
+
+`supabase-member-read.sql` is optional. Every "public reads X" policy names
+the `anon` role, and a signed-in member is `authenticated`, so a member
+reading those tables with their own token gets nothing. The portal sidesteps
+it by fetching public content with the publishable key — the same key the
+website uses, for the same rows a logged-out visitor already sees — and using
+the member's token only for their own record. Running that file widens the
+policies so both routes work; nothing depends on it.
 
 ### 8. Connect the website
 
