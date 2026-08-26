@@ -400,7 +400,7 @@
 
     if (!Account || !Account.isConfigured()) {
       root.innerHTML = '<section class="section"><div class="wrap"><div class="acc-card">' +
-        '<div class="acc-head"><h1>Not available yet</h1>' +
+        '<div class="acc-head"><h2>Not available yet</h2>' +
         '<p>Member accounts need this website connected to its database. ' +
         'Phone us and we will look up your membership.</p></div></div></div></section>';
       return;
@@ -452,7 +452,7 @@
     function paintRecovery(hash) {
       root.innerHTML =
         '<section class="section"><div class="wrap"><div class="acc-card">' +
-          '<div class="acc-head"><h1>Choose a new password</h1>' +
+          '<div class="acc-head"><h2>Choose a new password</h2>' +
             '<p>You followed a reset link. Set a new password and you are back in.</p></div>' +
           '<form class="form" id="accReset" novalidate>' +
             '<div class="field"><label for="rsPass">New password</label>' +
@@ -492,7 +492,7 @@
     function recoveryError(hash) {
       root.innerHTML =
         '<section class="section"><div class="wrap"><div class="acc-card">' +
-          '<div class="acc-head"><h1>That link has expired</h1>' +
+          '<div class="acc-head"><h2>That link has expired</h2>' +
             '<p>' + R.esc(hash.error_description || 'Reset links are only good for a short while.') +
             ' Ask for a new one and use it straight away.</p></div>' +
           '<button class="btn btn-primary btn-lg btn-block" id="rsAgain">Back to signing in</button>' +
@@ -670,7 +670,7 @@
       if (pending) {
         root.innerHTML =
           '<section class="section"><div class="wrap"><div class="acc-card">' +
-            '<div class="acc-head"><h1>Checking your link</h1>' +
+            '<div class="acc-head"><h2>Checking your link</h2>' +
             '<p>One moment.</p></div></div></div></section>';
         return Account.redeemLink(link).then(function () {
           paintRecovery(link);
@@ -685,7 +685,7 @@
            screen — say so rather than showing them an empty membership. */
         if (who && who.is_owner && !who.is_member) {
           root.innerHTML = '<section class="section"><div class="wrap"><div class="acc-card">' +
-            '<div class="acc-head"><h1>You are signed in as the owner</h1>' +
+            '<div class="acc-head"><h2>You are signed in as the owner</h2>' +
             '<p>This page is the member area. The website is managed from the ' +
             'portal, not from here.</p></div>' +
             '<button class="btn btn-ghost btn-block" id="accSignOut">Sign out</button></div></div></section>';

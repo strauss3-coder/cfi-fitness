@@ -288,6 +288,16 @@ function html(page){
 
 ${STYLES.map(s => `  <link rel="stylesheet" href="assets/css/${s}.css">`).join('\n')}
 
+  <!-- .reveal starts at opacity 0 and is faded in by script as it scrolls
+       into view. With scripting off nothing ever fades it in, so the whole
+       page below the hero stays invisible - which defeats the point of
+       baking this HTML in the first place. This turns the effect off
+       entirely when there is no script to run it. -->
+  <noscript><style>
+    .reveal{opacity:1 !important;transform:none !important}
+    .rise{animation:none !important;opacity:1 !important}
+  </style></noscript>
+
 ${R.jsonLd(ctx).split('\n').map(l => '  ' + l).join('\n')}
 </head>
 <body data-page="${page}"${banner ? ' class="has-banner"' : ''}>

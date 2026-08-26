@@ -1922,7 +1922,7 @@
       '<div class="acc-card reveal">' +
         '<div class="acc-head">' +
           (b.logo ? '<img src="' + esc(R.media(b.logo)) + '" alt="" width="52" height="52">' : '') +
-          '<h1>Member area</h1>' +
+          '<h2>Member area</h2>' +
           '<p>Your membership, your payment dates and your own details. ' +
              'This is not the same login as the one that runs the website.</p>' +
         '</div>' +
@@ -1979,7 +1979,7 @@
       '<div class="acc-top reveal">' +
         '<div>' +
           '<p class="eyebrow">Member area</p>' +
-          '<h1 class="sec-title">' + esc(member.full_name || 'Welcome back') + '</h1>' +
+          '<h2 class="sec-title">' + esc(member.full_name || 'Welcome back') + '</h2>' +
           '<p class="sec-intro">' + esc(member.email) + '</p>' +
         '</div>' +
         '<div class="row">' +
@@ -2069,7 +2069,7 @@
       '<div id="accountRoot">' +
         '<section class="section"><div class="wrap">' +
           '<div class="acc-card"><div class="acc-head">' +
-            '<h1>Member area</h1><p>Loading your membership…</p>' +
+            '<h2>Member area</h2><p>Loading your membership…</p>' +
           '</div></div>' +
         '</div></section>' +
       '</div>';

@@ -6874,7 +6874,8 @@ Object.assign(H,{
                 <small>${U.esc((r.body||'').slice(0,110))}${(r.body||'').length>110?'...':''}</small>
               </div>
               <div class="srow-a">
-                <button class="btn btn-sm" data-block="edit" data-id="${U.esc(r.id)}">${ICON.edit}</button>
+                <button class="btn btn-sm" data-block="edit" data-id="${U.esc(r.id)}"
+                  aria-label="Edit ${U.esc(r.title||'this card')}" title="Edit">${ICON.edit}</button>
                 <button class="btn btn-sm btn-dan" data-block="del" data-id="${U.esc(r.id)}"
                   aria-label="Delete card">${ICON.trash}</button>
               </div>
@@ -7085,7 +7086,8 @@ Portal.register({
         `<div class="grid" style="gap:8px">${upcoming.map(e=>H.listItem({
           icon:'trophy', tone:e.featured?'acc':'', title:e.title,
           sub:[e.dateText,e.timeText,e.location].filter(Boolean).join(' · '),
-          right:`<button class="btn btn-sm" data-goev="${U.esc(e.id)}">${ICON.edit}</button>`
+          right:`<button class="btn btn-sm" data-goev="${U.esc(e.id)}"
+              aria-label="Open ${U.esc(e.title)}" title="Open this event">${ICON.edit}</button>`
         })).join('')}</div>`,
         `<button class="btn btn-sm" data-go="events">All events</button>`)}`:''}
     `;
@@ -9274,7 +9276,8 @@ Portal.register({
           <div class="srow-a">
             ${f.featured?`<span class="chip acc">Homepage</span>`:''}
             ${f.active===false?`<span class="chip dan">Hidden</span>`:''}
-            <button class="btn btn-sm" data-fact="edit" data-id="${U.esc(f.id)}">${ICON.edit}</button>
+            <button class="btn btn-sm" data-fact="edit" data-id="${U.esc(f.id)}"
+              aria-label="Edit this question" title="Edit">${ICON.edit}</button>
             <button class="btn btn-sm btn-dan" data-fact="del" data-id="${U.esc(f.id)}"
               aria-label="Delete this question">${ICON.trash}</button>
           </div>
@@ -10267,7 +10270,8 @@ Portal.register({
                 </div>
                 <div class="srow-a">
                   ${a.active===false?`<span class="chip dan">Off</span>`:`<span class="chip ok">Live</span>`}
-                  <button class="btn btn-sm" data-ann="edit" data-id="${U.esc(a.id)}">${ICON.edit}</button>
+                  <button class="btn btn-sm" data-ann="edit" data-id="${U.esc(a.id)}"
+                    aria-label="Edit this announcement" title="Edit">${ICON.edit}</button>
                   <button class="btn btn-sm btn-dan" data-ann="del" data-id="${U.esc(a.id)}"
                     aria-label="Delete this announcement">${ICON.trash}</button>
                 </div>
@@ -12428,6 +12432,141 @@ const Shell = {
     U.el('#loginDiagBtn').classList.add('hide');
     U.el('#loginDiag').classList.add('hide');
     if(on) U.el('#loginSub').textContent = 'Create your member account. It takes a minute.';
+  },
+
+  /* Why a sign-in failed.
+
+     Three completely different problems arrive at this screen looking the
+     same: a wrong password, a publishable key the project rejects, and a
+     portal pointed at a project that has never heard of this account.
+     Guessing between them wastes an afternoon, so each is tested on its
+     own and reported separately.
+
+     Everything here is read-only and needs no account. */
+  async diagnose(){
+    const host = U.el('#loginDiag');
+    const cfg = Cloud.cfg || {};
+    const email = (U.el('#loginEmail').value||'').trim();
+    const rows = [];
+
+    const paint = (verdict)=>{
+      host.classList.remove('hide');
+      host.innerHTML = `<h4>Connection check</h4>` +
+        rows.map(r=>`
+          <div class="diag-row">
+            <span class="diag-ic diag-${r.state}">${
+              r.state==='ok' ? ICON.checkCircle :
+              r.state==='bad' ? ICON.x :
+              r.state==='warn' ? ICON.warn : ICON.refresh}</span>
+            <div style="min-width:0">
+              <b>${U.esc(r.title)}</b>
+              ${r.detail?`<small>${r.detail}</small>`:''}
+            </div>
+          </div>`).join('') +
+        (verdict?`<div class="diag-verdict ${verdict.bad?'bad':''}">
+            <b>${U.esc(verdict.title)}</b>${verdict.body}</div>`:'');
+    };
+
+    /* 1. Is a project configured at all? */
+    if(!Cloud.on){
+      rows.push({ state:'bad', title:'No project connected',
+        detail:'This portal has no Supabase project to sign in to.' });
+      return paint({ bad:true, title:'Nothing to sign in to',
+        body:'Enter your project URL and publishable key on this screen first.' });
+    }
+    rows.push({ state:'ok', title:'Connected to a project',
+      detail:`<code>${U.esc(cfg.url)}</code><br>Check this is the same project you ran the SQL in. Having two is the most common cause of this.` });
+    paint();
+
+    /* 2. Is that address actually a Supabase project? */
+    rows.push({ state:'wait', title:'Checking the project is reachable', detail:'' });
+    paint();
+    let reachable = false;
+    try{
+      const res = await fetch(cfg.url+'/auth/v1/health');
+      reachable = res.ok;
+      rows[rows.length-1] = reachable
+        ? { state:'ok', title:'The project answered', detail:'The address is right and the project is running.' }
+        : { state:'bad', title:'The project answered with '+res.status,
+            detail:'That address does not look like a live Supabase project.' };
+    }catch(e){
+      rows[rows.length-1] = { state:'bad', title:'Could not reach that address',
+        detail:'Check the project URL for typos, and check your internet.' };
+    }
+    paint();
+    if(!reachable) return paint({ bad:true, title:'The project could not be reached',
+      body:'Fix the project URL before looking at anything else.' });
+
+    /* 3. Does the project accept this key? */
+    rows.push({ state:'wait', title:'Checking the publishable key', detail:'' });
+    paint();
+    let keyOk = false;
+    try{
+      const res = await fetch(cfg.url+'/rest/v1/',{ headers:{ apikey:cfg.key } });
+      keyOk = res.status !== 401;
+      rows[rows.length-1] = keyOk
+        ? { state:'ok', title:'The key was accepted', detail:'' }
+        : { state:'bad', title:'The project rejected this key',
+            detail:'Copy the <b>publishable</b> key again from Project Settings, API. Not the service_role key.' };
+    }catch(e){
+      rows[rows.length-1] = { state:'warn', title:'Could not test the key', detail:U.esc(e.message) };
+    }
+    paint();
+    if(!keyOk) return paint({ bad:true, title:'The key is the problem',
+      body:'Sign-in cannot work until the project accepts the key. Reconnect with the publishable key from Project Settings, API.' });
+
+    /* 4. Has the database been set up? An anonymous visitor is allowed to
+          read site_settings, so this reaches the schema without an account. */
+    rows.push({ state:'wait', title:'Checking the database', detail:'' });
+    paint();
+    let schema = false;
+    try{
+      const res = await fetch(cfg.url+'/rest/v1/site_settings?select=key&limit=1',
+        { headers:{ apikey:cfg.key, Authorization:'Bearer '+cfg.key } });
+      schema = res.ok;
+      const body = res.ok ? await res.json() : null;
+      rows[rows.length-1] = res.ok
+        ? { state: body && body.length ? 'ok' : 'warn',
+            title: body && body.length ? 'The database is set up' : 'The database is set up but empty',
+            detail: body && body.length ? '' : 'Run supabase-seed-content.sql to load your content.' }
+        : { state:'bad', title:'The database has not been set up',
+            detail:'Run <b>supabase-schema-plain.sql</b> in the Supabase SQL Editor. This project has no tables yet.' };
+    }catch(e){
+      rows[rows.length-1] = { state:'warn', title:'Could not check the database', detail:U.esc(e.message) };
+    }
+    paint();
+
+    /* 5. What exactly did the sign-in say? */
+    const last = Shell.lastAuthError || '';
+    if(last){
+      const known =
+        /api key|apikey/i.test(last) ? 'The project rejected the key, not the password.'
+        : /not confirmed/i.test(last) ? 'The account exists but has not been confirmed.'
+        : /invalid login credentials|invalid_grant/i.test(last)
+            ? 'This project has no account with that email and password combination.'
+        : '';
+      rows.push({ state:'bad', title:'The project said',
+        detail:`<code>${U.esc(last)}</code>${known?'<br>'+known:''}` });
+      paint();
+    }
+
+    /* The verdict, and what to do about it. */
+    if(!schema){
+      return paint({ bad:true, title:'The database has not been set up yet',
+        body:'Run <b>supabase-schema-plain.sql</b>, then <b>create-my-account.sql</b>, then <b>supabase-seed-content.sql</b> in the Supabase SQL Editor, in that order.' });
+    }
+    if(/not confirmed/i.test(last)){
+      return paint({ bad:true, title:'Confirm the account',
+        body:'In Supabase, open <b>Authentication, Users</b>, find '+U.esc(email||'the account')+
+             ' and confirm it. Then sign in again.' });
+    }
+    return paint({ bad:true, title:'The project works. The account does not match.',
+      body:'The address and key are right and the database is there, so what is left is the account itself. '+
+           'Two things to check, in this order:<br><br>'+
+           '<b>1.</b> Is <code>'+U.esc(cfg.url)+'</code> the project you ran the SQL in? Open it in Supabase and look at <b>Authentication, Users</b> for '+
+           U.esc(email||'your address')+'. If it is not listed, you have two projects.<br><br>'+
+           '<b>2.</b> If it is listed, set the password there: the three dots at the end of the row, then <b>Reset password</b>. '+
+           'Supabase always produces a password it accepts itself. Then run <b>add-me-as-owner.sql</b> and sign in again.' });
   },
 
   openSidebar(){ U.el('#sidebar').classList.add('on'); U.el('#scrim').classList.add('on'); },

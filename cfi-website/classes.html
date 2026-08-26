@@ -38,6 +38,16 @@
   <link rel="stylesheet" href="assets/css/animations.css">
   <link rel="stylesheet" href="assets/css/responsive.css">
 
+  <!-- .reveal starts at opacity 0 and is faded in by script as it scrolls
+       into view. With scripting off nothing ever fades it in, so the whole
+       page below the hero stays invisible - which defeats the point of
+       baking this HTML in the first place. This turns the effect off
+       entirely when there is no script to run it. -->
+  <noscript><style>
+    .reveal{opacity:1 !important;transform:none !important}
+    .rise{animation:none !important;opacity:1 !important}
+  </style></noscript>
+
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"ExerciseGym","@id":"https://crossfitindefinite.co.za/#gym","name":"CrossFit Indefinite","alternateName":"CFI Fitness","description":"A functional fitness box in eMalahleni built on coaching, community and consistency. CrossFit, HIIT and kids classes for every level of fitness.","url":"https://crossfitindefinite.co.za","telephone":"082 834 9200","email":"info@crossfitindefinite.co.za","foundingDate":"2017","slogan":"Never Give Up","image":"https://crossfitindefinite.co.za/assets/images/hero/hero-pull-up.jpg","address":{"@type":"PostalAddress","streetAddress":"7 Corridor Hill Crossing, Langa Crescent, Ben Fleur","addressLocality":"eMalahleni","addressRegion":"Mpumalanga","postalCode":"1035","addressCountry":"ZA"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":"https://schema.org/Monday","opens":"05:00","closes":"19:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"https://schema.org/Tuesday","opens":"05:00","closes":"19:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"https://schema.org/Wednesday","opens":"05:00","closes":"19:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"https://schema.org/Thursday","opens":"05:00","closes":"19:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"https://schema.org/Friday","opens":"05:00","closes":"17:30"},{"@type":"OpeningHoursSpecification","dayOfWeek":"https://schema.org/Saturday","opens":"08:00","closes":"09:30"}],"sameAs":["https://www.instagram.com/_cfi__/"],"priceRange":"R300 - R1400"}</script>
 </head>
 <body data-page="classes" class="has-banner">
