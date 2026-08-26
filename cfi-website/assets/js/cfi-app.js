@@ -572,7 +572,18 @@
         Account.resetPassword(email)
           .then(function () {
             busy(forgot, false, 'Send the link');
-            say('#accStatusFg', 'If that address has an account, a link is on its way to it.', 'ok');
+            /* Told plainly what to do when the email does not arrive or
+               arrives empty, because the alternative is sitting there
+               refreshing an inbox. */
+            say('#accStatusFg',
+              'If that address has an account, a link is on its way to it. ' +
+              'It can take a minute, and it may land in spam.' +
+              (ctx.contact.whatsapp || ctx.contact.phone
+                ? '<br><br>Nothing arrived, or the email is empty? ' +
+                  '<a href="' + R.esc(ctx.waLink('Hi, I cannot reset my member password.')) +
+                  '" target="_blank" rel="noopener">Message us</a> and a coach will sort it out.'
+                : ''),
+              'ok');
           })
           .catch(function (err) {
             busy(forgot, false, 'Send the link');

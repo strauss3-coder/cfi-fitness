@@ -357,8 +357,18 @@
       }).catch(function () { /* the local session is gone either way */ });
     },
 
+    /* Say where the link should come back to rather than relying on the
+       project's Site URL being right. Site URL ships as localhost:3000 on
+       a new project, and a reset that lands there looks to the person
+       clicking it exactly like a reset that failed. */
     resetPassword: function (email) {
-      return authFetch('/auth/v1/recover', { method: 'POST', body: { email: email } })
+      return authFetch('/auth/v1/recover', {
+        method: 'POST',
+        body: {
+          email: email,
+          redirect_to: location.origin + location.pathname
+        }
+      })
         .then(function (res) {
           if (!res.ok) return res.text().then(function (t) { throw new Error(reasonFrom(t, res.status)); });
           return true;
