@@ -178,10 +178,18 @@ sql += upsert('media',
   media,
   (r,i) => [q(r.id),q(r.name),q(r.url),q(r.type),q(r.mime),n(r.size_kb),n(r.width),n(r.height),q(r.folder),q(r.alt),q(r.caption),j(r.tags),i]);
 
-sql += `-- testimonials, enquiries and bookings are deliberately not seeded.
--- Reviews belong to real members and none may be invented; enquiries and
--- bookings arrive from the website. All three tables, their portal modules
--- and their website sections are live and working.
+sql += upsert('testimonials',
+  ['id','name','subject','rating','quote','story','result','photo','before_image',
+   'after_image','video','source','date_text','featured','active','sort_order'],
+  collections.testimonials,
+  (r,i) => [q(r.id),q(r.name),q(r.subject),n(r.rating),q(r.quote),q(r.story),q(r.result),
+            q(r.photo),q(r.before_image),q(r.after_image),q(r.video),q(r.source),
+            q(r.date_text),b(r.featured),b(r.active),i]);
+
+sql += `-- enquiries and bookings are deliberately not seeded: both arrive
+-- from the website. The testimonials above are real Google reviews,
+-- transcribed verbatim - none is invented. Member transformations stay
+-- empty because those photographs belong to members.
 
 select 'Seed loaded' as result,
        (select count(*) from public.classes)      as classes,
@@ -197,10 +205,34 @@ select 'Seed loaded' as result,
 writeFileSync(join(ROOT, 'supabase-seed-content.sql'), sql);
 
 /* ---- website fallback -------------------------------------------------- */
+
+/* The snapshot has to hide exactly what the website_* views hide.
+
+   Live pages read those views, which drop anything switched off; the
+   snapshot was spreading the collections raw. A row the owner had turned
+   off therefore painted in the first frame before live data replaced it,
+   and stayed on the page for good if the database was unreachable. The
+   filters below are copied from the view definitions in the schema - if
+   one changes there, change it here too. */
+const asAt = new Date().toISOString().slice(0,10);
+const onOrBefore = v => !v || String(v).slice(0,10) <= asAt;
+const onOrAfter  = v => !v || String(v).slice(0,10) >= asAt;
+
+const visible = {
+  posts: r => r.active !== false && r.status === 'published' && onOrBefore(r.published_at),
+  announcements: r => r.active !== false && onOrBefore(r.starts_at) && onOrAfter(r.ends_at)
+};
+
+const published = Object.fromEntries(Object.entries(collections).map(([key,rows]) => {
+  if(!Array.isArray(rows)) return [key,rows];
+  const test = visible[key] || (r => r.active !== false);
+  return [key, rows.filter(test)];
+}));
+
 const data = {
   generated:new Date().toISOString(),
   settings,
-  ...collections,
+  ...published,
   media
 };
 
@@ -249,7 +281,12 @@ const renderSource = readFileSync(join(SITE, 'assets', 'js', 'cfi-render.js'), '
 (0, eval)(renderSource);
 const R = globalThis.CFIRender;
 
-const store = { settings, collections: Object.assign({}, collections, { media }) };
+/* The rendered pages get the same filtered set as the snapshot, for the
+   same reason: a switched-off row must not reach the public HTML either.
+   The SQL seed and the portal seed above still get everything - the
+   database has to hold the row, and the owner has to be able to see it
+   to switch it back on. */
+const store = { settings, collections: Object.assign({}, published, { media }) };
 
 const PAGE_FILES = [
   'index', 'about', 'classes', 'personal-training', 'timetable',
@@ -355,7 +392,7 @@ ${PAGE_FILES.filter(p => p !== 'account').map(p => {
     <priority>${priority}</priority>
   </url>`;
 }).join('\n')}
-${collections.posts.filter(p => p.status === 'published').map(p =>
+${published.posts.map(p =>
 `  <url>
     <loc>${site}/blog.html?post=${p.slug}</loc>
     <lastmod>${p.published_at || today}</lastmod>

@@ -11,6 +11,7 @@ import { faqs }          from './faqs.mjs';
 import { pageSections }  from './sections.mjs';
 import { seo }           from './seo.mjs';
 import { pages, footer, nav } from './pages.mjs';
+import { testimonials }  from './testimonials.mjs';
 
 export const settings = {
   business, contact, hours, social, appearance, seoDefaults,
@@ -26,10 +27,11 @@ export const settings = {
 export const collections = {
   coaches, classes, timetable, memberships, ptPackages,
   events, announcements, gallery, posts, faqs, pageSections, seo,
-  /* Seeded empty on purpose: reviews and member transformations belong to
-     real members, and none may be invented. The portal module, the website
-     section and the database table are all live and working — the first row
-     the owner adds appears on the site immediately. */
-  testimonials:[],
+  /* Real Google reviews, transcribed from the box's listing. Nothing here
+     is invented - see the note at the top of testimonials.mjs. Member
+     transformations (the before/after cards) are still empty for the same
+     reason they always were: those photographs belong to members and only
+     they can supply them. */
+  testimonials,
   enquiries:[], bookings:[]
 };
