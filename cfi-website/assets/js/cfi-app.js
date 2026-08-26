@@ -417,17 +417,35 @@
        owner's alike — landed on a page that looked blank because it had
        no idea a reset was in progress. This reads it, adopts the session
        the link carries, and asks for the new password. */
-    function hashParams() {
+    /* Supabase hands a recovery link back in one of three shapes, and which
+       one depends on settings nobody thinks about until a reset lands on a
+       page that does nothing:
+
+         #access_token=…&type=recovery    the implicit flow
+         ?token_hash=…&type=recovery      the verify flow, needs exchanging
+         ?code=…                          PKCE, needs exchanging
+
+       Errors arrive in either the hash or the query too. Reading only the
+       hash meant a link in any other shape fell through to the sign-in
+       form, which looks exactly like the link having done nothing. */
+    function linkParams() {
       var out = {};
-      (location.hash || '').replace(/^#/, '').split('&').filter(Boolean).forEach(function (pair) {
-        var bits = pair.split('=');
-        out[decodeURIComponent(bits[0])] = decodeURIComponent((bits[1] || '').replace(/\+/g, ' '));
-      });
+      var read = function (raw) {
+        (raw || '').replace(/^[#?]/, '').split('&').filter(Boolean).forEach(function (pair) {
+          var bits = pair.split('=');
+          if (!bits[0]) return;
+          out[decodeURIComponent(bits[0])] = decodeURIComponent((bits[1] || '').replace(/\+/g, ' '));
+        });
+      };
+      read(location.search);
+      read(location.hash);
       return out;
     }
 
-    function clearHash() {
-      try { history.replaceState(null, '', location.pathname + location.search); }
+    /* Take the token out of the address bar. It stays in history and in any
+       screenshot otherwise, and it is a live credential until it is used. */
+    function clearLink() {
+      try { history.replaceState(null, '', location.pathname); }
       catch (e) { location.hash = ''; }
     }
 
@@ -459,7 +477,7 @@
         var btn = $('button[type=submit]', form);
         btn.disabled = true; btn.textContent = 'Saving…';
         Account.changePassword(a).then(function () {
-          clearHash();
+          clearLink();
           say('Saved. Signing you in…', 'ok');
           setTimeout(load, 700);
         }).catch(function (err) {
@@ -479,7 +497,7 @@
             ' Ask for a new one and use it straight away.</p></div>' +
           '<button class="btn btn-primary btn-lg btn-block" id="rsAgain">Back to signing in</button>' +
         '</div></div></section>';
-      $('#rsAgain', root).addEventListener('click', function () { clearHash(); mode = 'forgot'; paintAuth(); });
+      $('#rsAgain', root).addEventListener('click', function () { clearLink(); mode = 'forgot'; paintAuth(); });
     }
 
 
@@ -621,18 +639,35 @@
     }
 
     function load() {
-      var hash = hashParams();
-      if (hash.error || hash.error_description) return recoveryError(hash);
-      if (hash.type === 'recovery' && hash.access_token) {
-        /* The link's own session is what authorises the password change,
-           so it is adopted before anything else happens. */
+      var link = linkParams();
+
+      if (link.error || link.error_description) return recoveryError(link);
+
+      /* Shape one: the session is already in the link. */
+      if (link.type === 'recovery' && link.access_token) {
         Account.adoptSession({
-          access_token: hash.access_token,
-          refresh_token: hash.refresh_token || '',
+          access_token: link.access_token,
+          refresh_token: link.refresh_token || '',
           email: ''
         });
-        return paintRecovery(hash);
+        return paintRecovery(link);
       }
+
+      /* Shapes two and three: the link carries something that has to be
+         exchanged for a session first. */
+      var pending = (link.type === 'recovery' && (link.token_hash || link.token)) || link.code;
+      if (pending) {
+        root.innerHTML =
+          '<section class="section"><div class="wrap"><div class="acc-card">' +
+            '<div class="acc-head"><h1>Checking your link</h1>' +
+            '<p>One moment.</p></div></div></div></section>';
+        return Account.redeemLink(link).then(function () {
+          paintRecovery(link);
+        }).catch(function (err) {
+          recoveryError({ error_description: friendly(err.message) });
+        });
+      }
+
       if (!Account.signedIn) return paintAuth();
       return Account.whoami().then(function (who) {
         /* An owner landing here is not an error, but this is not their

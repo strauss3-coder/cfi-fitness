@@ -293,6 +293,53 @@
       });
     },
 
+    /* Turn whatever a recovery link carried into a real session.
+
+       Two of the three shapes need a round trip. `token_hash` goes to the
+       verify endpoint; a PKCE `code` goes to the token endpoint. Both are
+       tried rather than guessed at, because which one a project sends
+       depends on settings that are easy to change and easy to forget. */
+    redeemLink: function (link) {
+      var attempts = [];
+
+      if (link.token_hash || link.token) {
+        attempts.push(['/auth/v1/verify', {
+          type: link.type || 'recovery',
+          token_hash: link.token_hash || link.token
+        }]);
+      }
+      if (link.code) {
+        attempts.push(['/auth/v1/token?grant_type=pkce', {
+          auth_code: link.code,
+          code_verifier: (function () {
+            try { return localStorage.getItem('cfi_pkce_verifier') || ''; }
+            catch (e) { return ''; }
+          })()
+        }]);
+      }
+      if (!attempts.length) return Promise.reject(new Error('That link carried nothing to sign you in with.'));
+
+      var lastError = null;
+      var tryNext = function (i) {
+        if (i >= attempts.length) {
+          return Promise.reject(lastError || new Error('That link could not be used.'));
+        }
+        return authFetch(attempts[i][0], { method: 'POST', body: attempts[i][1] })
+          .then(function (res) {
+            return res.text().then(function (t) {
+              if (!res.ok) { lastError = new Error(reasonFrom(t, res.status)); return tryNext(i + 1); }
+              var r = JSON.parse(t || '{}');
+              if (!r.access_token) { lastError = new Error('No session came back.'); return tryNext(i + 1); }
+              saveSession({ access_token: r.access_token, refresh_token: r.refresh_token || '',
+                            email: (r.user && r.user.email) || '', at: Date.now() });
+              return true;
+            });
+          })
+          .catch(function (e) { lastError = e; return tryNext(i + 1); });
+      };
+      return tryNext(0);
+    },
+
     /* Adopt a session handed over in a URL — how Supabase returns from a
        password reset or a magic link. */
     adoptSession: function (s) {
