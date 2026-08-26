@@ -1542,10 +1542,71 @@ const U = {
     return BUSINESS.siteFolder + '/' + s.replace(/^\/+/,'');
   },
 
-  /* The live address of a site file, used when the relative one fails. */
+  /* The live address of a site file, used when the relative one fails.
+     Built from the same resolved base as View page, so a thumbnail never
+     retries against a domain that is not registered yet. */
   mediaRemote(u){
-    const site = ((Store.data && Store.data.business) || {}).website || BUSINESS.website;
-    return String(site).replace(/\/+$/,'') + '/' + String(u).replace(/^\/+/,'');
+    const base = U.previewBase();
+    if(!base) return '';
+    return base + String(u).replace(/^\/+/,'');
+  },
+
+  /* Where "View page" should actually send the owner.
+
+     BUSINESS.website is the address the finished site will live at. It
+     belongs in a canonical tag and a sitemap, and it is the wrong thing
+     to hand somebody as a link, because it is filled in long before the
+     domain is registered - so View page landed on a DNS error rather
+     than the page being edited.
+
+     The copy in siteFolder ships beside the portal, on disk and
+     wherever the two are deployed together, so it always resolves. The
+     real domain is better once it exists. Both are probed once at
+     startup, the working one wins, and if neither answers the button
+     says so instead of opening a dead tab. */
+  preview: { base:null, checked:false },
+
+  previewBase(){
+    if(U.preview.checked) return U.preview.base;
+    /* Before the probe lands, the bundled copy is the safe answer: it
+       travels with the portal, so it cannot be missing when the portal
+       itself loaded. */
+    return U.bundledSite();
+  },
+
+  bundledSite(){
+    try { return new URL(BUSINESS.siteFolder+'/', location.href).href; }
+    catch(e){ return ''; }
+  },
+
+  /* An opaque no-cors request answers the only question being asked -
+     did anything at all reply - without needing CORS headers on the
+     other end. A DNS failure rejects, which is the case that started
+     this. file:// cannot be fetched at all, so a bundled copy sitting
+     next to a portal opened from disk is taken on trust. */
+  async reachable(url){
+    if(/^file:/i.test(url)) return true;
+    if(!/^https?:/i.test(url)) return false;
+    const stop = new AbortController();
+    const timer = setTimeout(()=>stop.abort(), 5000);
+    try { await fetch(url,{mode:'no-cors',cache:'no-store',signal:stop.signal}); return true; }
+    catch(e){ return false; }
+    finally { clearTimeout(timer); }
+  },
+
+  async resolvePreview(){
+    const bundled = U.bundledSite();
+    const site = String(((Store.data && Store.data.business) || {}).website
+      || BUSINESS.website || '').replace(/\/+$/,'');
+    const [siteUp, bundledUp] = await Promise.all([
+      site ? U.reachable(site+'/') : Promise.resolve(false),
+      bundled ? U.reachable(bundled) : Promise.resolve(false)
+    ]);
+    const before = U.preview.base;
+    U.preview.base = siteUp ? site+'/' : bundledUp ? bundled : null;
+    U.preview.checked = true;
+    /* Links already on screen were built from the guess above. */
+    if(U.preview.base !== before && window.Router && Router.refresh) Router.refresh();
   },
   /* Digits only, with a leading 0 turned into South Africa's country code.
      Every wa.me link in the portal is built from this. */
@@ -6810,7 +6871,9 @@ Object.assign(H,{
   /* A link to the page on the live website that a module controls. */
   viewPage(page){
     const file = page==='index' ? '' : page+'.html';
-    return `<a class="btn" href="${U.esc(BUSINESS.website.replace(/\/+$/,'')+'/'+file)}"
+    const base = U.previewBase();
+    if(!base) return `<button class="btn" type="button" data-nopreview>${ICON.eye} View page</button>`;
+    return `<a class="btn" href="${U.esc(base+file)}"
       target="_blank" rel="noopener">${ICON.eye} View page</a>`;
   },
 
@@ -12710,8 +12773,25 @@ const Shell = {
     pill.title = title;
     U.el('span',pill).textContent = txt;
   },
+  /* Only reachable when neither the domain nor the bundled copy answered.
+     Says which address was tried, because the fix is almost always to
+     point the domain at the site or to correct it under Business. */
+  noPreview(){
+    const site = String(((Store.data && Store.data.business) || {}).website
+      || BUSINESS.website || '').replace(/^https?:\/\//,'').replace(/\/+$/,'');
+    UI.toast('warn','Your website is not reachable yet',
+      site ? site+' did not answer. Set the real address under Business once the domain is live.'
+           : 'No website address is set. Add one under Business.');
+  },
+
   init(){
     Shell.applyTheme();
+    /* Which address View page should use depends on what is actually up,
+       so it is settled once here rather than guessed at every render. */
+    U.resolvePreview();
+    document.addEventListener('click',e=>{
+      if(e.target.closest('[data-nopreview]')) Shell.noPreview();
+    });
     U.el('#burger').addEventListener('click',Shell.openSidebar);
     U.el('#scrim').addEventListener('click',Shell.closeSidebar);
     U.el('#btnLogout').addEventListener('click',async()=>{
@@ -12722,8 +12802,9 @@ const Shell = {
       if(await UI.confirm({title:'Sign out?',message:msg,confirmText:'Sign out',tone:'warn'})) Shell.logout();
     });
     U.el('#btnPreview').addEventListener('click',()=>{
-      const site = (Store.data.business||{}).website || BUSINESS.website;
-      window.open(site,'_blank','noopener');
+      const base = U.previewBase();
+      if(!base) return Shell.noPreview();
+      window.open(base,'_blank','noopener');
     });
     U.el('#btnBell').addEventListener('click',()=>{
       if(Shell.role === 'member') return;
@@ -12949,7 +13030,11 @@ document.addEventListener('error',e=>{
   const src = img.getAttribute('src')||'';
   if(src.indexOf(BUSINESS.siteFolder+'/')!==0) return;
   img.dataset.fallbackTried = '1';
-  img.src = U.mediaRemote(src.slice(BUSINESS.siteFolder.length+1));
+  /* No reachable site means there is nowhere better to look. Setting src
+     to an empty string would make the browser re-request the page
+     itself, so the broken thumbnail is left as it is. */
+  const remote = U.mediaRemote(src.slice(BUSINESS.siteFolder.length+1));
+  if(remote) img.src = remote;
 },true);
 
 /* ==================================================================
