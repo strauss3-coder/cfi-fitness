@@ -10519,6 +10519,8 @@ Portal.register({
               title="Activate this membership">${ICON.check}</button>`:''}
             ${active?`<button class="btn btn-sm" data-mact="pay" data-id="${U.esc(m.id)}"
               title="Record a payment">${ICON.money}</button>`:''}
+            <button class="btn btn-sm" data-mact="pw" data-id="${U.esc(m.id)}"
+              title="Set a new password for them">${ICON.key}</button>
             ${wa?`<a class="btn btn-sm btn-ok" href="https://wa.me/${wa}" target="_blank"
               rel="noopener" title="Message on WhatsApp">${ICON.whatsapp}</a>`:''}
             <button class="btn btn-sm" data-mact="open" data-id="${U.esc(m.id)}">${ICON.eye}</button>`
@@ -10554,6 +10556,7 @@ Portal.register({
       if(!m) return;
       if(b.dataset.mact==='open') return Modules.member(m.id);
       if(b.dataset.mact==='pay')  return Modules.recordPayment(m.id);
+      if(b.dataset.mact==='pw')   return Modules.memberPassword(m.id);
       if(b.dataset.mact==='approve'){
         /* Activating needs a start date, a package and a next payment
            date, so it opens the editor with them filled in rather than
@@ -10733,6 +10736,81 @@ Modules.member = function(id,opts){
           Store.log('Member removed',(draft.name||draft.email)+' was removed','trash','dan');
           m.close(); Router.refresh(); UI.toast('ok','Member removed','');
         }
+      });
+    }
+  });
+};
+
+/* Set a member's password without email.
+
+   A member who forgets their password needs a reset link, and that link
+   depends on a working email template, a Site URL, and an allowance of
+   three emails an hour. Any of the three can be wrong on a Tuesday
+   morning with somebody standing at the desk.
+
+   This produces the SQL that sets it directly. The portal cannot run it -
+   changing another account's password needs privileges no key in a
+   browser has, and should not have - so it hands over something to paste
+   into the SQL editor, which the owner already has open often enough. */
+Modules.memberPassword = function(memberId){
+  const m = Store.find('members',memberId);
+  if(!m) return;
+  let pw = '';
+
+  const sqlFor = p => `do $$
+declare
+  v_email text := '${String(m.email).replace(/'/g,"''")}';
+  v_pass  text := '${String(p).replace(/'/g,"''")}';
+  v_pgcrypto text;
+begin
+  select n.nspname into v_pgcrypto
+  from pg_extension e join pg_namespace n on n.oid = e.extnamespace
+  where e.extname = 'pgcrypto';
+  perform set_config('search_path','public, auth, '||quote_ident(v_pgcrypto),true);
+
+  update auth.users
+     set encrypted_password = crypt(v_pass, gen_salt('bf')),
+         email_confirmed_at = coalesce(email_confirmed_at, now()),
+         updated_at = now()
+   where lower(email) = lower(v_email);
+
+  if not found then
+    raise exception 'No account with that address.';
+  end if;
+  raise notice 'Password set for %', v_email;
+end $$;`;
+
+  const dialog = UI.modal({
+    title:'Set a new password', sub:m.name||m.email, size:'md',
+    body:`<div class="grid" style="gap:14px">
+        <div class="note">${ICON.info}<div>Use this when a member cannot get a reset
+          email to work. Type a password, copy the SQL, and run it in your Supabase
+          SQL editor. Tell them the password and ask them to change it once they are in.</div></div>
+        ${H.field('New password',`<input class="inp" id="mpw" type="text"
+          placeholder="At least eight characters" autocomplete="off">`,
+          'Shown in plain text on purpose - you have to read it out to them.')}
+        <div class="field"><label>SQL to run</label>
+          <pre class="code" id="mpwSql">Type a password above.</pre></div>
+      </div>`,
+    footer:`<button class="btn" data-close>Cancel</button>
+      <div class="sp">
+        <button class="btn btn-pri" data-copy disabled>${ICON.copy} Copy the SQL</button>
+      </div>`,
+    onMount(api){
+      const input = U.el('#mpw',api.el);
+      const out = U.el('#mpwSql',api.el);
+      const btn = U.el('[data-copy]',api.el);
+      input.addEventListener('input',()=>{
+        pw = input.value;
+        const ok = pw.length >= 8;
+        btn.disabled = !ok;
+        out.textContent = ok ? sqlFor(pw)
+          : (pw ? 'At least eight characters.' : 'Type a password above.');
+      });
+      btn.addEventListener('click',()=>{
+        U.copy(sqlFor(pw));
+        Store.log('Password reset prepared','A new password was prepared for '+(m.name||m.email),'key','warn');
+        UI.toast('ok','Copied','Run it in your Supabase SQL editor, then tell them the password.');
       });
     }
   });
