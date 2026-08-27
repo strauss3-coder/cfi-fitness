@@ -827,8 +827,21 @@
               esc(t.note || '') + '</span></b></div>';
           }).join('') + '</div>' : '';
 
-      return '<article class="plan reveal' + (m.featured ? ' is-featured' : '') + '">' +
+      /* The photograph is optional: a package without one keeps the card
+         it always had, so the grid never looks half-finished while the
+         owner is still choosing pictures. alt is empty on purpose - the
+         package name below it is the real label, and a screen reader
+         reading "the main training floor" before the price would only
+         get in the way. */
+      var photo = m.image
+        ? '<div class="plan-media"><img src="' + esc(media(m.image)) +
+          '" alt="" loading="lazy"></div>'
+        : '';
+
+      return '<article class="plan reveal' + (m.featured ? ' is-featured' : '') +
+        (m.image ? ' has-media' : '') + '">' +
         (m.featured ? '<span class="plan-flag">Most popular</span>' : '') +
+        photo +
         '<h3>' + esc(m.name) + '</h3>' +
         (m.tagline ? '<p class="plan-sub">' + esc(m.tagline) + '</p>' : '') +
         '<div class="plan-price' + (Number(m.price) ? '' : ' quoted') + '"><b>' +

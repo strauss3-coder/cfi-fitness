@@ -4008,6 +4008,7 @@ const SEED_DATA = /* @@SEED-START@@ */
    "terms": "Month-to-month. No joining fee. Cancel with one calendar month’s notice.",
    "ctaText": "Join unlimited",
    "ctaLink": "contact.html?plan=Unlimited",
+   "image": "assets/images/gallery/training-floor.jpg",
    "featured": true,
    "active": true
   },
@@ -4055,6 +4056,7 @@ const SEED_DATA = /* @@SEED-START@@ */
    "terms": "Month-to-month. Sessions do not carry over to the next month.",
    "ctaText": "Join CrossFit",
    "ctaLink": "contact.html?plan=CrossFit%20Classes",
+   "image": "assets/images/gallery/barbell-clean.jpg",
    "featured": false,
    "active": true
   },
@@ -4086,6 +4088,7 @@ const SEED_DATA = /* @@SEED-START@@ */
    "terms": "Month-to-month. HIIT class access only.",
    "ctaText": "Join HIIT",
    "ctaLink": "contact.html?plan=HIIT%20Package",
+   "image": "assets/images/gallery/kettlebell-swing.jpg",
    "featured": false,
    "active": true
   },
@@ -4117,6 +4120,7 @@ const SEED_DATA = /* @@SEED-START@@ */
    "terms": "Month-to-month. Sibling discount applied on the second child onward.",
    "ctaText": "Enquire for kids",
    "ctaLink": "contact.html?plan=Kids%20%26%20Teens",
+   "image": "assets/images/gallery/coach-briefing.jpg",
    "featured": false,
    "active": true
   },
@@ -4147,6 +4151,7 @@ const SEED_DATA = /* @@SEED-START@@ */
    "terms": "Payable on the day. Please book your slot in advance so we hold you a spot.",
    "ctaText": "Book a class",
    "ctaLink": "contact.html?plan=Drop-in",
+   "image": "assets/images/gallery/pull-up-rig.jpg",
    "featured": false,
    "active": true
   }
@@ -8329,7 +8334,7 @@ Portal.register({
 
     ${list.length ? `<div class="rec-grid" data-sort="memberships">
       ${list.map(m=>H.rec({
-        id:m.id, name:m.name, icon:'money', dim:m.active===false,
+        id:m.id, name:m.name, image:m.image, icon:'money', dim:m.active===false,
         meta:m.tagline,
         price:Number(m.price)?U.money(m.price):'On request',
         priceSub:Number(m.price)?('per '+(m.period||'month')):'',
@@ -8418,7 +8423,7 @@ Modules.planForm = function(id){
   const rec = id ? Store.find('memberships',id) : null;
   const draft = rec ? JSON.parse(JSON.stringify(rec)) : {
     name:'', tagline:'', price:0, period:'month', sessionsNote:'',
-    features:[], tiers:[], compare:{}, terms:'',
+    features:[], tiers:[], compare:{}, terms:'', image:'',
     ctaText:'Enquire', ctaLink:'contact.html', featured:false, active:true
   };
   draft.tiers = draft.tiers || [];
@@ -8472,6 +8477,10 @@ Modules.planForm = function(id){
         ${H.field('What it buys',H.input('sessionsNote',draft.sessionsNote,'Unlimited access to every group class'),
           'The line under the price.')}
         ${H.field('Button link',H.input('ctaLink',draft.ctaLink,'contact.html?plan=Unlimited'))}
+        <div class="field"><label>Photograph <em>optional</em></label><div id="planPic"></div>
+          <span class="hint">Sits across the top of the price card, on your memberships page and
+            your homepage. A package without one keeps the plain card.</span></div>
+
         <div class="field"><label>Listed benefits</label><div id="planFeat"></div>
           <span class="hint">Each becomes a ticked line on the card.</span></div>
 
@@ -8507,6 +8516,8 @@ Modules.planForm = function(id){
       <div class="sp"><button class="btn btn-pri" data-save>${ICON.check} ${rec?'Save changes':'Add package'}</button></div>`,
     onMount(api){
       H.bind(api.el,(k,v)=>{ draft[k] = v; },()=>{});
+      UI.imagePicker(U.el('#planPic',api.el),{ value:draft.image, label:'Upload photograph',
+        h:140, max:1800, bucket:BUSINESS.buckets.media, onChange:v=>draft.image = v });
       UI.tags(U.el('#planFeat',api.el),draft.features,v=>{ draft.features = v; },{ word:'benefit' });
 
       const repaintTiers = ()=>{ U.el('#planTiers',api.el).innerHTML = tierRows(); wireTiers(); };
@@ -11926,7 +11937,7 @@ Portal.register({
       ${plans.map(m=>{
         const isMine = mine && mine.membershipId === m.id;
         return H.rec({
-          id:m.id, name:m.name, icon:'money', meta:m.tagline,
+          id:m.id, name:m.name, image:m.image, icon:'money', meta:m.tagline,
           price:Number(m.price)?U.money(m.price):'On request',
           priceSub:Number(m.price)?('per '+(m.period||'month')):'',
           flag:isMine?'Your plan':null,

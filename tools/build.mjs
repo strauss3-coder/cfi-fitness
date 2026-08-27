@@ -129,9 +129,9 @@ sql += upsert('timetable',
   (r,i) => [q(r.id),n(r.day),q(r.start_time),q(r.end_time),q(r.class_id),q(r.class_name),q(r.coach_id),q(r.coach_name),n(r.capacity),n(r.booked),q(r.status),q(r.note),b(r.active),i]);
 
 sql += upsert('memberships',
-  ['id','name','tagline','price','period','sessions_note','features','tiers','compare','terms','cta_text','cta_link','featured','active','sort_order'],
+  ['id','name','tagline','price','period','sessions_note','features','tiers','compare','terms','cta_text','cta_link','image','featured','active','sort_order'],
   collections.memberships,
-  (r,i) => [q(r.id),q(r.name),q(r.tagline),n(r.price),q(r.period),q(r.sessions_note),j(r.features),j(r.tiers),j(r.compare||{}),q(r.terms),q(r.cta_text),q(r.cta_link),b(r.featured),b(r.active),i]);
+  (r,i) => [q(r.id),q(r.name),q(r.tagline),n(r.price),q(r.period),q(r.sessions_note),j(r.features),j(r.tiers),j(r.compare||{}),q(r.terms),q(r.cta_text),q(r.cta_link),q(r.image),b(r.featured),b(r.active),i]);
 
 sql += upsert('pt_packages',
   ['id','name','description','sessions','price','period','features','featured','active','sort_order'],
@@ -442,7 +442,7 @@ const toPortal = {
     booked:r.booked, status:r.status, note:r.note, active:r.active }),
   memberships: r => ({ id:r.id, name:r.name, tagline:r.tagline, price:r.price, period:r.period,
     sessionsNote:r.sessions_note, features:r.features, tiers:r.tiers, compare:r.compare,
-    terms:r.terms, ctaText:r.cta_text, ctaLink:r.cta_link, featured:r.featured, active:r.active }),
+    terms:r.terms, ctaText:r.cta_text, ctaLink:r.cta_link, image:r.image, featured:r.featured, active:r.active }),
   ptPackages: r => ({ id:r.id, name:r.name, description:r.description, sessions:r.sessions,
     price:r.price, period:r.period, features:r.features, featured:r.featured, active:r.active }),
   events: r => ({ id:r.id, title:r.title, slug:r.slug, category:r.category, description:r.description,

@@ -76,6 +76,7 @@ create table if not exists public.memberships (
   terms          text default '',
   cta_text       text default 'Enquire',
   cta_link       text default 'contact.html',
+  image          text default '',
   featured       boolean not null default false,
   active         boolean not null default true,
   sort_order     int not null default 0,
@@ -472,7 +473,7 @@ create or replace view public.website_timetable with (security_invoker = true) a
 
 create or replace view public.website_memberships with (security_invoker = true) as
   select id, name, tagline, price, period, sessions_note, features, tiers, compare,
-         terms, cta_text, cta_link, featured, sort_order
+         terms, cta_text, cta_link, image, featured, sort_order
   from public.memberships where active = true order by sort_order, created_at;
 
 create or replace view public.website_pt with (security_invoker = true) as

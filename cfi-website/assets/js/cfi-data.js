@@ -11,10 +11,10 @@
  * database is answering — and still sees a complete website if the database
  * is unreachable entirely. Live data always wins the moment it arrives.
  *
- * Generated 2026-08-26T17:12:52.175Z
+ * Generated 2026-08-27T08:20:55.178Z
  */
 window.CFI_DATA = {
- "generated": "2026-08-26T17:12:52.175Z",
+ "generated": "2026-08-27T08:20:55.178Z",
  "settings": {
   "business": {
    "name": "CrossFit Indefinite",
@@ -1439,6 +1439,7 @@ window.CFI_DATA = {
    "id": "mem_unlimited",
    "name": "Unlimited",
    "tagline": "Access to all classes",
+   "image": "assets/images/gallery/training-floor.jpg",
    "price": 750,
    "period": "month",
    "sessions_note": "Unlimited access to every group class",
@@ -1487,6 +1488,7 @@ window.CFI_DATA = {
    "id": "mem_crossfit",
    "name": "CrossFit Classes",
    "tagline": "Three times per week",
+   "image": "assets/images/gallery/barbell-clean.jpg",
    "price": 600,
    "period": "month",
    "sessions_note": "Three 60-minute coached sessions per week",
@@ -1535,6 +1537,7 @@ window.CFI_DATA = {
    "id": "mem_hiit",
    "name": "HIIT Package",
    "tagline": "Five sessions a week",
+   "image": "assets/images/gallery/kettlebell-swing.jpg",
    "price": 450,
    "period": "month",
    "sessions_note": "Five 45-minute group training sessions per week",
@@ -1567,6 +1570,7 @@ window.CFI_DATA = {
    "id": "mem_kids",
    "name": "Kids & Teens",
    "tagline": "Functional fitness for young athletes",
+   "image": "assets/images/gallery/coach-briefing.jpg",
    "price": 300,
    "period": "month",
    "sessions_note": "Two 45-minute group fitness sessions per week",
@@ -1599,6 +1603,7 @@ window.CFI_DATA = {
    "id": "mem_dropin",
    "name": "Drop-in",
    "tagline": "One class, no commitment",
+   "image": "assets/images/gallery/pull-up-rig.jpg",
    "price": 50,
    "period": "class",
    "sessions_note": "A single class at any scheduled time",

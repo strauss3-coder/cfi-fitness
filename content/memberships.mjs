@@ -1,9 +1,22 @@
+/* The photograph on each package is one of the box's own gallery shots,
+   picked to match what the package actually is - the floor for
+   Unlimited, a barbell for CrossFit Classes, a kettlebell for HIIT.
+
+   Kids & Teens uses the coach briefing, because there is no photograph
+   of a junior session in the gallery yet and putting an adult class on
+   a children's package would be the wrong picture. Swap it in the
+   portal the day the box shoots one.
+
+   A package with no image renders the plain card it always had, so the
+   grid never looks half-finished. */
+
 /* Every price here is transcribed from the box's own membership poster.
    `tiers` carries the single / couple / student split where the poster
    lists one, and the card only renders the block when tiers exist. */
 export const memberships = [
   {
     id:'mem_unlimited', name:'Unlimited', tagline:'Access to all classes',
+    image:'assets/images/gallery/training-floor.jpg',
     price:750, period:'month', sessions_note:'Unlimited access to every group class',
     features:[
       'Unlimited access to all group classes',
@@ -29,6 +42,7 @@ export const memberships = [
   },
   {
     id:'mem_crossfit', name:'CrossFit Classes', tagline:'Three times per week',
+    image:'assets/images/gallery/barbell-clean.jpg',
     price:600, period:'month', sessions_note:'Three 60-minute coached sessions per week',
     features:[
       'Three 60-minute group sessions per week',
@@ -54,6 +68,7 @@ export const memberships = [
   },
   {
     id:'mem_hiit', name:'HIIT Package', tagline:'Five sessions a week',
+    image:'assets/images/gallery/kettlebell-swing.jpg',
     price:450, period:'month', sessions_note:'Five 45-minute group training sessions per week',
     features:[
       'Five 45-minute group sessions per week',
@@ -75,6 +90,7 @@ export const memberships = [
   },
   {
     id:'mem_kids', name:'Kids & Teens', tagline:'Functional fitness for young athletes',
+    image:'assets/images/gallery/coach-briefing.jpg',
     price:300, period:'month', sessions_note:'Two 45-minute group fitness sessions per week',
     features:[
       'Two 45-minute sessions per week',
@@ -96,6 +112,7 @@ export const memberships = [
   },
   {
     id:'mem_dropin', name:'Drop-in', tagline:'One class, no commitment',
+    image:'assets/images/gallery/pull-up-rig.jpg',
     price:50, period:'class', sessions_note:'A single class at any scheduled time',
     features:[
       'One class of your choice',
