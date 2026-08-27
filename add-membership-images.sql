@@ -24,11 +24,19 @@ alter table public.memberships
   add column if not exists image text default '';
 
 /* The view the website reads has to hand the new column through, or the
-   pages will never see it. */
+   pages will never see it.
+
+   image goes LAST, which looks untidy next to the table but is the only
+   thing that works: create or replace view may append a column to a
+   view, never insert one into the middle. Putting it before featured
+   reads to Postgres as renaming the thirteenth column, and it refuses
+   with 'cannot change name of view column "featured" to "image"'. The
+   website reads these rows by name, so the order is nobody's business
+   but Postgres's. */
 create or replace view public.website_memberships with (security_invoker = true) as
   select id, name, tagline, price, period, sessions_note, features, tiers,
-         compare, terms, cta_text, cta_link, image, featured, sort_order
-  from public.memberships where active = true order by sort_order, name;
+         compare, terms, cta_text, cta_link, featured, sort_order, image
+  from public.memberships where active = true order by sort_order, created_at;
 
 /* One photograph each, chosen to match what the package actually is.
    coalesce(image,'') = '' means a package you have already given a

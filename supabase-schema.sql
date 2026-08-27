@@ -561,7 +561,7 @@ create or replace view public.website_timetable with (security_invoker = true) a
 
 create or replace view public.website_memberships with (security_invoker = true) as
   select id, name, tagline, price, period, sessions_note, features, tiers, compare,
-         terms, cta_text, cta_link, image, featured, sort_order
+         terms, cta_text, cta_link, featured, sort_order, image
   from public.memberships where active = true order by sort_order, created_at;
 
 create or replace view public.website_pt with (security_invoker = true) as
