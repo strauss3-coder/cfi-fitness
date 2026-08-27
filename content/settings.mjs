@@ -3,7 +3,7 @@
 
    This is the ONE place the launch content is authored. tools/build.mjs
    turns it into supabase-seed-content.sql (what the database is loaded
-   with) and cfi-website/assets/js/cfi-data.js (the offline fallback the
+   with) and assets/js/cfi-data.js (the offline fallback the
    site paints before the database answers). After launch the database is
    the source of truth and the portal edits it directly; regenerate the
    fallback from the portal with Database, Export website fallback.

@@ -7,7 +7,7 @@
      OWNER    signs in at index.html, the CMS portal. Manages the website
               and sees every member's details.
 
-     MEMBER   signs up and signs in at cfi-website/account.html. Sees
+     MEMBER   signs up and signs in at account.html. Sees
               their own membership and nothing else. Cannot touch a single
               thing on the website.
 

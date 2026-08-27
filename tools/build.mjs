@@ -16,7 +16,16 @@ import { fileURLToPath } from 'node:url';
 import { settings, collections } from '../content/index.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SITE = join(ROOT, 'cfi-website');
+
+/* The website is the repository root, and the portal sits in portal/.
+
+   It used to be the other way round - the portal at the root, the site
+   a folder below it - which made the public address the longer and
+   stranger of the two, and meant that pointing the real domain at this
+   host would have landed visitors on the staff portal. The root is what
+   a domain resolves to, so the root has to be the website. */
+const SITE   = ROOT;
+const PORTAL = join(ROOT, 'portal');
 
 /* ---- SQL helpers ------------------------------------------------------- */
 const q = v => v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`;
@@ -371,8 +380,17 @@ const site = String(settings.business.website || '').replace(/\/+$/, '');
 const today = new Date().toISOString().slice(0, 10);
 
 writeFileSync(join(SITE, 'robots.txt'),
+/* This is now the robots.txt a domain actually resolves to, which the
+   old one at the repository root never was - only a file at the host
+   root is honoured, and that root belonged to github.io. That old file
+   said Disallow: /, so the day the real domain was pointed here it
+   would have taken the whole site out of search.
+
+   The portal is disallowed instead. It is a staff tool behind a login
+   and has no business in anybody's search results. */
 `User-agent: *
 Allow: /
+Disallow: /portal/
 
 Sitemap: ${site}/sitemap.xml
 `);
@@ -484,7 +502,7 @@ function COLLECTION_KEYS(){
           'testimonials','posts','faqs','pageSections','seo','media','announcements'];
 }
 
-const portalPath = join(ROOT, 'index.html');
+const portalPath = join(PORTAL, 'index.html');
 let portal = readFileSync(portalPath, 'utf8');
 const OPEN  = '/* @@SEED-START@@ */';
 const CLOSE = '/* @@SEED-END@@ */';
