@@ -542,7 +542,17 @@ body.member-mode .sb-title span::after{ content:' · member'; opacity:.7 }
 .rec:hover .rec-img img{transform:scale(1.07)}
 .rec-img .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--text-3);gap:6px;font-size:11.5px}
 .rec-img .none svg{width:30px;height:30px;opacity:.5}
-.rec-tags{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap}
+.rec-tags{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+/* The chips and the flag sit on top of the photograph. A picture with a
+   bright patch - a sunlit doorway, a white wall - leaves them unreadable,
+   so a card holding a photograph carries a scrim top and bottom, there
+   purely to give that text something dark to sit on. A card with no
+   photograph has a flat panel already and gets none. */
+.rec-img.has-photo::after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:linear-gradient(to bottom,rgba(6,8,12,.58) 0%,rgba(6,8,12,0) 28%,
+                                       rgba(6,8,12,0) 60%,rgba(6,8,12,.62) 100%);
+}
 .rec-count{
   position:absolute;bottom:10px;right:10px;display:flex;align-items:center;gap:5px;
   padding:3px 8px;border-radius:99px;background:rgba(0,0,0,.66);-webkit-backdrop-filter:blur(8px);;backdrop-filter:blur(8px);
@@ -1837,11 +1847,13 @@ const MAP = {
       period:r.period||'month', sessions_note:r.sessionsNote||'', features:r.features||[],
       tiers:r.tiers||[], compare:r.compare||{}, terms:r.terms||'',
       cta_text:r.ctaText||'Enquire', cta_link:r.ctaLink||'contact.html',
+      image:r.image||'',
       featured:!!r.featured, active:r.active!==false, sort_order:i||0,
       created_at:ISO(r.createdAt), updated_at:ISO(r.updatedAt) }),
     from:r=>({ id:r.id, name:r.name, tagline:r.tagline, price:Number(r.price), period:r.period,
       sessionsNote:r.sessions_note, features:r.features||[], tiers:r.tiers||[], compare:r.compare||{},
-      terms:r.terms, ctaText:r.cta_text, ctaLink:r.cta_link, featured:r.featured, active:r.active,
+      terms:r.terms, ctaText:r.cta_text, ctaLink:r.cta_link, image:r.image||'',
+      featured:r.featured, active:r.active,
       createdAt:MS(r.created_at), updatedAt:MS(r.updated_at) })
   },
   ptPackages:{
@@ -6964,7 +6976,7 @@ Object.assign(H,{
   /* A record card: the one card shape every list module uses. */
   rec(o){
     return `<article class="rec ${o.dim?'dim':''}" data-id="${U.esc(o.id)}">
-      <div class="rec-img">
+      <div class="rec-img${o.image?' has-photo':''}">
         ${o.image
           ? `<img src="${U.esc(U.media(o.image))}" alt="" loading="lazy">`
           : `<div class="none">${ICON[o.icon]||ICON.image}<span>No image yet</span></div>`}
