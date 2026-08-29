@@ -33,16 +33,11 @@ export const contact = {
   phone2:'',
   whatsapp:'+27 82 834 9200',
 
-  /* The box has no email address. info@crossfitindefinite.co.za was a
-     guess at one and was never real, so it is gone: the phone and
-     WhatsApp are the way to reach them.
-
-     Every place the site prints an address is already conditional on
-     this field, so leaving it empty removes the footer line, the
-     contact card, the mailto links and the email in the structured
-     data - rather than printing an empty one. The contact form still
-     asks visitors for theirs; that is how the box replies. */
-  email:'',
+  /* The box's real address, confirmed by the owner. The one that was
+     here before - info@crossfitindefinite.co.za - was a guess and
+     bounced, which is worse than none: an enquiry sent to it is lost
+     and nobody at the box knows it was sent. */
+  email:'crossfitindefinite@gmail.com',
   email2:'',
   addressLine1:'7 Corridor Hill Crossing',
   addressLine2:'Langa Crescent, Ben Fleur',

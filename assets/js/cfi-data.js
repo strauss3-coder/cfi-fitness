@@ -11,10 +11,10 @@
  * database is answering — and still sees a complete website if the database
  * is unreachable entirely. Live data always wins the moment it arrives.
  *
- * Generated 2026-08-29T08:38:19.269Z
+ * Generated 2026-08-29T11:02:32.267Z
  */
 window.CFI_DATA = {
- "generated": "2026-08-29T08:38:19.269Z",
+ "generated": "2026-08-29T11:02:32.267Z",
  "settings": {
   "business": {
    "name": "CrossFit Indefinite",
@@ -38,7 +38,7 @@ window.CFI_DATA = {
    "phoneLabel": "Coach Deborah",
    "phone2": "",
    "whatsapp": "+27 82 834 9200",
-   "email": "",
+   "email": "crossfitindefinite@gmail.com",
    "email2": "",
    "addressLine1": "7 Corridor Hill Crossing",
    "addressLine2": "Langa Crescent, Ben Fleur",
