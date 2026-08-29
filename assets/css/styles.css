@@ -145,12 +145,30 @@ p:last-child{ margin-bottom:0; }
 }
 .drawer.on{ display:block; animation:fadeIn .22s var(--ease-out); }
 .drawer ul{ list-style:none; margin:0; padding:0; display:grid; gap:2px; }
-.drawer a{
+/* Scoped to the menu list on purpose. As `.drawer a` this also caught
+   the two buttons underneath it, overriding their centring with
+   space-between - which pushed the phone icon to one edge and the
+   number to the other - and replacing their padding with the menu
+   row's. */
+.drawer ul a{
   display:flex; align-items:center; justify-content:space-between;
   padding:15px 4px; font-family:var(--font-head); font-size:23px; font-weight:600;
   text-transform:uppercase; letter-spacing:.03em; color:var(--text);
   border-bottom:1px solid var(--line);
 }
+/* The arrow at the end of each menu row. An inline SVG with no width or
+   height is unconstrained: in a flex row it takes whatever space is
+   going, which made it 263px wide - a full-width arrow beside the
+   label. Browsers disagree about what to do with an unsized SVG, so it
+   looked fine on some phones and absurd on others. Sized here. */
+.drawer ul a svg{
+  width:19px; height:19px; flex-shrink:0;
+  color:var(--text-3);
+  transition:transform .25s var(--ease), color .25s var(--ease);
+}
+.drawer ul a:hover svg,
+.drawer ul a[aria-current="page"] svg{ color:var(--blue-bright); transform:translateX(3px); }
+
 .drawer a[aria-current="page"]{ color:var(--blue-bright); }
 .drawer-foot{ margin-top:28px; display:grid; gap:12px; }
 

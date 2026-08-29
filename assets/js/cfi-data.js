@@ -11,10 +11,10 @@
  * database is answering — and still sees a complete website if the database
  * is unreachable entirely. Live data always wins the moment it arrives.
  *
- * Generated 2026-08-29T08:13:30.837Z
+ * Generated 2026-08-29T08:38:19.269Z
  */
 window.CFI_DATA = {
- "generated": "2026-08-29T08:13:30.837Z",
+ "generated": "2026-08-29T08:38:19.269Z",
  "settings": {
   "business": {
    "name": "CrossFit Indefinite",
@@ -34,11 +34,11 @@ window.CFI_DATA = {
    }
   },
   "contact": {
-   "phone": "082 834 9200",
+   "phone": "+27 82 834 9200",
    "phoneLabel": "Coach Deborah",
    "phone2": "",
-   "whatsapp": "082 834 9200",
-   "email": "info@crossfitindefinite.co.za",
+   "whatsapp": "+27 82 834 9200",
+   "email": "",
    "email2": "",
    "addressLine1": "7 Corridor Hill Crossing",
    "addressLine2": "Langa Crescent, Ben Fleur",
