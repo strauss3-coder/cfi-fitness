@@ -387,10 +387,15 @@ writeFileSync(join(SITE, 'robots.txt'),
    would have taken the whole site out of search.
 
    The portal is disallowed instead. It is a staff tool behind a login
-   and has no business in anybody's search results. */
+   and has no business in anybody's search results, and neither has
+   overview.html - the handover document written for the owner and their
+   client, which would otherwise turn up in searches for the gym. Both
+   stay reachable by anyone holding the link; they simply are not
+   advertised to crawlers. */
 `User-agent: *
 Allow: /
 Disallow: /portal/
+Disallow: /overview.html
 
 Sitemap: ${site}/sitemap.xml
 `);

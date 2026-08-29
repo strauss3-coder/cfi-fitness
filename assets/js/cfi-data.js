@@ -11,10 +11,10 @@
  * database is answering — and still sees a complete website if the database
  * is unreachable entirely. Live data always wins the moment it arrives.
  *
- * Generated 2026-08-27T14:25:47.125Z
+ * Generated 2026-08-29T08:13:30.837Z
  */
 window.CFI_DATA = {
- "generated": "2026-08-27T14:25:47.125Z",
+ "generated": "2026-08-29T08:13:30.837Z",
  "settings": {
   "business": {
    "name": "CrossFit Indefinite",

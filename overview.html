@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- A handover document for the owner and their client, not a page for
+     the public. Kept out of search so it never turns up in results for
+     the gym itself; robots.txt disallows it as well. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Everything the CrossFit Indefinite website and CMS portal contain.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232F57F0'/%3E%3Ctext x='32' y='44' font-family='Arial Black,Arial' font-size='30' font-weight='900' text-anchor='middle' fill='%23fff'%3ECFI%3C/text%3E%3C/svg%3E">
+<style>
+/* The artifact host ships a small reset; Pages does not. Same effect. */
+*,*::before,*::after{ box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; }
+img,svg{ max-width:100%; height:auto; display:block; }
+</style>
+<title>CFI Fitness Handover</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+
+<style>
+/* ------------------------------------------------------------------
+   Palette, type and spacing are lifted from the CFI site itself - the
+   same blue, the same Anton / Barlow Condensed / Inter, the same near
+   black grounds. This document is about that build, shown to the same
+   client, so it wears the same clothes.
+
+   Committed to one dark world on purpose rather than shipping a light
+   half that would look nothing like the product it describes. Every
+   colour is therefore painted explicitly, so the page holds whatever
+   ground the viewer's own theme paints behind it.
+   ------------------------------------------------------------------ */
+:root{
+  --ink:      #0A0C10;
+  --ink-2:    #0F1218;
+  --steel:    #151A22;
+  --steel-2:  #1B212B;
+  --line:     #242C38;
+  --line-2:   #323C4C;
+
+  --text:     #E9ECF1;
+  --text-2:   #A6ADBB;
+  --text-3:   #6B7484;
+
+  --blue:     #2F57F0;
+  --blue-lit: #6E93FF;
+  --blue-dim: rgba(47,87,240,.14);
+
+  --ok:       #2FB37C;
+  --warn:     #E0A33A;
+  --warn-dim: rgba(224,163,58,.11);
+
+  --disp: 'Anton', 'Arial Narrow', sans-serif;
+  --head: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --r: 14px;
+  --wrap: 1080px;
+}
+
+*{ box-sizing:border-box; }
+
+body{
+  margin:0;
+  background:var(--ink);
+  color:var(--text);
+  font-family:var(--body);
+  font-size:15.5px;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+
+.wrap{ width:min(100% - 40px, var(--wrap)); margin-inline:auto; }
+
+/* ---------------------------------------------------- the two links */
+.bar{
+  position:sticky; top:0; z-index:20;
+  background:rgba(10,12,16,.88);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.bar-in{
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px;
+  padding:11px 0;
+}
+.mark{
+  font-family:var(--disp); font-size:19px; letter-spacing:.06em;
+  color:var(--text); text-transform:uppercase; margin-right:auto;
+}
+.mark span{ color:var(--blue-lit); }
+.bar a{
+  font-family:var(--head); font-weight:600; font-size:14.5px;
+  letter-spacing:.05em; text-transform:uppercase;
+  color:var(--text-2); text-decoration:none;
+  padding:5px 13px; border:1px solid var(--line-2); border-radius:99px;
+  transition:color .2s ease, border-color .2s ease, background .2s ease;
+}
+.bar a:hover{ color:var(--text); border-color:var(--blue); background:var(--blue-dim); }
+.bar a.pri{ color:#fff; background:var(--blue); border-color:transparent; }
+.bar a.pri:hover{ background:#3f66ff; }
+
+/* --------------------------------------------------------- masthead */
+header.top{ padding:64px 0 40px; border-bottom:1px solid var(--line); }
+.eyebrow{
+  font-family:var(--head); font-weight:600; font-size:13px;
+  letter-spacing:.2em; text-transform:uppercase; color:var(--blue-lit);
+  margin:0 0 14px;
+}
+h1{
+  font-family:var(--disp); font-weight:400;
+  font-size:clamp(2.6rem, 6.4vw, 4.4rem);
+  line-height:.98; letter-spacing:.005em; text-transform:uppercase;
+  margin:0 0 20px; text-wrap:balance;
+}
+.lede{
+  max-width:64ch; font-size:17px; color:var(--text-2); margin:0;
+}
+.lede + .lede{ margin-top:14px; }
+.lede b{ color:var(--text); font-weight:600; }
+
+/* ------------------------------------------------------------ stats */
+.stats{
+  display:grid; gap:1px; margin-top:42px;
+  grid-template-columns:repeat(auto-fit, minmax(128px, 1fr));
+  background:var(--line); border:1px solid var(--line); border-radius:var(--r);
+  overflow:hidden;
+}
+.stat{ background:var(--ink-2); padding:16px 18px; }
+.stat b{
+  display:block; font-family:var(--disp); font-weight:400;
+  font-size:1.9rem; line-height:1; color:var(--text);
+  font-variant-numeric:tabular-nums;
+}
+.stat span{
+  display:block; margin-top:5px;
+  font-family:var(--head); font-weight:500; font-size:12.5px;
+  letter-spacing:.11em; text-transform:uppercase; color:var(--text-3);
+}
+
+/* --------------------------------------------------------- sections */
+section{ padding:56px 0; border-bottom:1px solid var(--line); }
+section:last-of-type{ border-bottom:0; }
+
+.sec-head{ margin-bottom:30px; }
+.sec-num{
+  font-family:var(--head); font-weight:600; font-size:12.5px;
+  letter-spacing:.18em; text-transform:uppercase; color:var(--text-3);
+  display:block; margin-bottom:8px;
+}
+h2{
+  font-family:var(--disp); font-weight:400; text-transform:uppercase;
+  font-size:clamp(1.7rem, 3.4vw, 2.4rem); line-height:1.05;
+  letter-spacing:.01em; margin:0 0 12px; text-wrap:balance;
+}
+h2 em{ font-style:normal; color:var(--blue-lit); }
+.sec-head p{ max-width:66ch; color:var(--text-2); margin:0; }
+
+h3{
+  font-family:var(--head); font-weight:700; text-transform:uppercase;
+  letter-spacing:.07em; font-size:1.02rem; color:var(--text);
+  margin:34px 0 14px;
+}
+h3:first-child{ margin-top:0; }
+h3 .n{
+  font-family:var(--body); font-weight:500; font-size:12px;
+  letter-spacing:0; text-transform:none; color:var(--text-3);
+  margin-left:8px;
+}
+
+/* ------------------------------------------------------------ cards */
+.grid{ display:grid; gap:11px; grid-template-columns:repeat(auto-fill, minmax(268px, 1fr)); }
+
+.card{
+  background:var(--steel);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  padding:15px 17px;
+}
+.card b{
+  display:block;
+  font-family:var(--head); font-weight:700; font-size:15.5px;
+  letter-spacing:.045em; text-transform:uppercase; color:var(--text);
+}
+.card p{ margin:5px 0 0; font-size:13.6px; color:var(--text-2); line-height:1.55; }
+.card ul{ margin:9px 0 0; padding:0; list-style:none; display:grid; gap:4px; }
+.card li{
+  font-size:13px; color:var(--text-3); padding-left:13px; position:relative;
+}
+.card li::before{
+  content:''; position:absolute; left:0; top:8px;
+  width:5px; height:1px; background:var(--line-2);
+}
+
+/* a card that carries a live count */
+.card .tally{
+  float:right;
+  font-family:var(--body); font-weight:600; font-size:12px;
+  font-variant-numeric:tabular-nums;
+  color:var(--blue-lit); background:var(--blue-dim);
+  border-radius:99px; padding:1px 9px; margin-left:8px;
+}
+
+/* -------------------------------------------------------- flow rows */
+.flow{
+  display:grid; gap:1px; background:var(--line);
+  border:1px solid var(--line); border-radius:var(--r); overflow:hidden;
+}
+.flow div{ background:var(--ink-2); padding:17px 19px; }
+.flow b{
+  font-family:var(--head); font-weight:700; font-size:14.5px;
+  letter-spacing:.07em; text-transform:uppercase; color:var(--blue-lit);
+  display:block; margin-bottom:5px;
+}
+.flow p{ margin:0; color:var(--text-2); font-size:14px; }
+
+/* ------------------------------------------------------------ table */
+.tw{ overflow-x:auto; border:1px solid var(--line); border-radius:var(--r); }
+table{ width:100%; border-collapse:collapse; font-size:13.8px; min-width:440px; }
+th, td{ padding:11px 16px; text-align:left; border-bottom:1px solid var(--line); }
+th{
+  font-family:var(--head); font-weight:600; font-size:12px;
+  letter-spacing:.13em; text-transform:uppercase; color:var(--text-3);
+  background:var(--ink-2);
+}
+td{ background:var(--steel); color:var(--text-2); }
+td:first-child{ color:var(--text); font-weight:500; }
+tr:last-child td{ border-bottom:0; }
+td.num{ font-variant-numeric:tabular-nums; color:var(--text); }
+
+/* ------------------------------------------------------- attention */
+.note{
+  display:flex; gap:14px; align-items:flex-start;
+  background:var(--warn-dim);
+  border:1px solid rgba(224,163,58,.3);
+  border-left:3px solid var(--warn);
+  border-radius:var(--r);
+  padding:15px 18px; margin-top:12px;
+}
+.note .tag{
+  font-family:var(--head); font-weight:700; font-size:11.5px;
+  letter-spacing:.13em; text-transform:uppercase; color:var(--warn);
+  white-space:nowrap; padding-top:2px;
+}
+.note p{ margin:0; font-size:14px; color:var(--text-2); }
+.note p b{ color:var(--text); font-weight:600; }
+.note p + p{ margin-top:7px; }
+
+.done{
+  display:flex; gap:14px; align-items:flex-start;
+  background:rgba(47,179,124,.08);
+  border:1px solid rgba(47,179,124,.26);
+  border-left:3px solid var(--ok);
+  border-radius:var(--r); padding:15px 18px; margin-top:22px;
+}
+.done .tag{
+  font-family:var(--head); font-weight:700; font-size:11.5px;
+  letter-spacing:.13em; text-transform:uppercase; color:var(--ok);
+  white-space:nowrap; padding-top:2px;
+}
+.done p{ margin:0; font-size:14px; color:var(--text-2); }
+
+code{
+  font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size:12.6px; background:var(--steel-2); color:var(--blue-lit);
+  padding:1px 6px; border-radius:5px; border:1px solid var(--line);
+}
+
+footer{
+  padding:40px 0 64px; color:var(--text-3); font-size:13.5px;
+}
+footer b{ color:var(--text-2); font-weight:600; }
+
+a:focus-visible, .bar a:focus-visible{
+  outline:2px solid var(--blue-lit); outline-offset:3px; border-radius:6px;
+}
+
+@media (max-width:620px){
+  header.top{ padding:44px 0 32px; }
+  section{ padding:44px 0; }
+  .mark{ width:100%; margin-bottom:2px; }
+}
+</style>
+
+</head>
+<body>
+<div class="bar">
+  <div class="wrap bar-in">
+    <div class="mark">CFI<span>—</span>Handover</div>
+    <a class="pri" href="https://strauss3-coder.github.io/cfi-fitness/" target="_blank" rel="noopener">The website</a>
+    <a href="https://strauss3-coder.github.io/cfi-fitness/portal/" target="_blank" rel="noopener">The portal</a>
+  </div>
+</div>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">CrossFit Indefinite · Ben Fleur, eMalahleni</p>
+    <h1>One website.<br>One place to run it.</h1>
+    <p class="lede">Two applications that share one database. The <b>website</b> is what the public sees — fifteen pages that read their content live from Supabase every time somebody loads them. The <b>CMS portal</b> is where that content is written, and it is the only place it lives.</p>
+    <p class="lede">There is no second copy to keep in step. Change a price, a class time or a coach's name in the portal and the website carries it on the next page load — no rebuild, no upload, no developer.</p>
+
+    <div class="stats">
+      <div class="stat"><b>15</b><span>Website pages</span></div>
+      <div class="stat"><b>26</b><span>Owner screens</span></div>
+      <div class="stat"><b>10</b><span>Member screens</span></div>
+      <div class="stat"><b>19</b><span>Data tables</span></div>
+      <div class="stat"><b>13</b><span>Public views</span></div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">How it fits together</span>
+      <h2>Three parts, <em>one source of truth</em></h2>
+      <p>The portal writes to the database. The website reads from it. Nothing else edits content, which is what stops the site and the CMS from drifting apart.</p>
+    </div>
+
+    <div class="flow">
+      <div>
+        <b>The portal writes</b>
+        <p>You sign in and edit. Every change is saved to Supabase immediately and stamped in the activity log — who changed what, and when.</p>
+      </div>
+      <div>
+        <b>The website reads</b>
+        <p>Each page paints from a built-in snapshot the instant it loads, so a visitor never watches an empty layout fill in, then swaps in the live database the moment it answers. If the database were ever unreachable, the visitor still sees a complete website.</p>
+      </div>
+      <div>
+        <b>Members read their own</b>
+        <p>Members sign in to the same portal and get a different set of screens. The database itself refuses them anything that is not theirs — this is enforced in Postgres, not in the page, so it holds even if somebody goes around the interface.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">Part one</span>
+      <h2>The website <em>— 15 pages</em></h2>
+      <p>Everything below is editable in the portal. Sections with no content hide themselves rather than showing an empty heading, so the site never looks half-finished.</p>
+    </div>
+
+    <h3>Main pages <span class="n">12</span></h3>
+    <div class="grid">
+      <div class="card">
+        <b>Home</b>
+        <p>The front page, built from nine blocks.</p>
+        <ul>
+          <li>Hero with rotating photography</li>
+          <li>Why people train here</li>
+          <li>What we run — the classes</li>
+          <li>Three steps in — how to start</li>
+          <li>What is coming up — events</li>
+          <li>Who coaches you</li>
+          <li>Pick your week — timetable</li>
+          <li>Inside CFI — gallery strip</li>
+          <li>What members say + latest news</li>
+        </ul>
+      </div>
+      <div class="card">
+        <b>About</b>
+        <p>The story and the room.</p>
+        <ul>
+          <li>Since 2017</li>
+          <li>Core values</li>
+          <li>How CFI grew</li>
+          <li>What is on the floor — equipment</li>
+          <li>Meet the team</li>
+        </ul>
+      </div>
+      <div class="card">
+        <b>Classes <span class="tally">5</span></b>
+        <p>One section per class, with difficulty, duration and what to expect.</p>
+        <ul>
+          <li>What the levels mean</li>
+          <li>CrossFit · HIIT · Kids &amp; Teens · Saturday Open Class</li>
+        </ul>
+      </div>
+      <div class="card">
+        <b>Personal Training <span class="tally">3</span></b>
+        <p>Private coaching packages and how they work.</p>
+        <ul>
+          <li>Training philosophy</li>
+          <li>How private coaching works</li>
+          <li>Who you will be working with</li>
+        </ul>
+      </div>
+      <div class="card">
+        <b>Timetable <span class="tally">36</span></b>
+        <p>The full weekly board — every slot, day by day, with the class and the coach taking it.</p>
+      </div>
+      <div class="card">
+        <b>Memberships <span class="tally">5</span></b>
+        <p>Packages with photographs, prices and rate tiers.</p>
+        <ul>
+          <li>What you always get</li>
+          <li>Compare the packages — side by side</li>
+          <li>Membership terms</li>
+        </ul>
+      </div>
+      <div class="card">
+        <b>Events <span class="tally">5</span></b>
+        <p>Competitions, open days and community days.</p>
+        <ul>
+          <li>Upcoming events</li>
+          <li>Past events — the archive</li>
+        </ul>
+      </div>
+      <div class="card">
+        <b>Gallery <span class="tally">23</span></b>
+        <p>Photographs from the box, filterable by album — training, coaching, facility, community, competitions.</p>
+      </div>
+      <div class="card">
+        <b>Success Stories <span class="tally">10</span></b>
+        <p>Google reviews and member transformations.</p>
+        <ul>
+          <li>What the box has done together</li>
+          <li>Member stories</li>
+          <li>Share your story</li>
+        </ul>
+      </div>
+      <div class="card">
+        <b>News &amp; Training Notes <span class="tally">5</span></b>
+        <p>Articles with categories, author and publish dates. Each post gets its own reading view.</p>
+      </div>
+      <div class="card">
+        <b>FAQ <span class="tally">16</span></b>
+        <p>Grouped questions with expandable answers, and structured data so they can appear directly in Google results.</p>
+      </div>
+      <div class="card">
+        <b>Contact</b>
+        <p>The way enquiries arrive.</p>
+        <ul>
+          <li>Contact form — writes straight into the portal</li>
+          <li>Phone, WhatsApp and email</li>
+          <li>Where to find us — map and trading hours</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Member area <span class="n">1</span></h3>
+    <div class="grid">
+      <div class="card">
+        <b>Member Area</b>
+        <p>Where members sign themselves up and sign in. Self-service throughout — sign-up, sign-in, password reset by email, and their own details.</p>
+        <ul>
+          <li>New members create their own account</li>
+          <li>Password reset with no owner involvement</li>
+          <li>Signing in leads through to the member portal</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Legal and machine-readable <span class="n">2 + 3</span></h3>
+    <div class="grid">
+      <div class="card">
+        <b>Privacy Policy</b>
+        <p>Editable in the portal under Website Settings.</p>
+      </div>
+      <div class="card">
+        <b>Terms &amp; Conditions</b>
+        <p>Editable in the portal under Website Settings.</p>
+      </div>
+      <div class="card">
+        <b>Search and install files</b>
+        <p>Generated on every build, never hand-written.</p>
+        <ul>
+          <li><code>sitemap.xml</code> — every page, for Google</li>
+          <li><code>robots.txt</code> — site open, portal excluded</li>
+          <li><code>manifest.json</code> — installs to a phone home screen</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">Part two</span>
+      <h2>The owner portal <em>— 26 screens</em></h2>
+      <p>Everything visible on the website is editable here, grouped the way the sidebar groups it. Nothing on the site is hard-coded except what is intentionally permanent.</p>
+    </div>
+
+    <h3>Overview <span class="n">1</span></h3>
+    <div class="grid">
+      <div class="card">
+        <b>Dashboard</b>
+        <p>Everything at a glance — unread enquiries, upcoming events, member count, what changed recently, and anything that needs attention.</p>
+      </div>
+    </div>
+
+    <h3>Website content <span class="n">13</span></h3>
+    <div class="grid">
+      <div class="card"><b>Homepage</b><p>Every block on the front page — headline, hero photograph, each section's heading and intro, and which content appears.</p></div>
+      <div class="card"><b>About</b><p>Your story, values, the equipment list and the facility.</p></div>
+      <div class="card"><b>Classes <span class="tally">5</span></b><p>What you run and how it is described — name, category, difficulty, duration, benefits, photograph.</p></div>
+      <div class="card"><b>Coaches <span class="tally">3</span></b><p>The team on your about page — role, biography, certifications, specialities, photograph and contact.</p></div>
+      <div class="card"><b>Timetable <span class="tally">36</span></b><p>The weekly class board. Set day, time, class, coach and capacity; slots can be marked full or cancelled.</p></div>
+      <div class="card"><b>Memberships <span class="tally">5</span></b><p>Packages, pricing and terms — benefits, rate tiers, comparison rows, photograph and the button each card carries.</p></div>
+      <div class="card"><b>Personal Training <span class="tally">3</span></b><p>Private coaching packages, session counts and prices.</p></div>
+      <div class="card"><b>Events <span class="tally">5</span></b><p>Competitions, open days and community days, with dates, location, price and booking link.</p></div>
+      <div class="card"><b>Gallery <span class="tally">23</span></b><p>Photographs and videos, organised into albums with captions and alt text.</p></div>
+      <div class="card"><b>Testimonials <span class="tally">10</span></b><p>Member reviews and transformations — quote, star rating, source and before/after photographs.</p></div>
+      <div class="card"><b>Blog &amp; News <span class="tally">5</span></b><p>Articles with categories, author, cover image, publish date and per-post search settings. Drafts stay off the site.</p></div>
+      <div class="card"><b>FAQ <span class="tally">16</span></b><p>Questions on your FAQ page, grouped into categories and reorderable.</p></div>
+      <div class="card"><b>Media Library</b><p>Every photograph and video you own, in one place — upload once, use anywhere.</p></div>
+    </div>
+
+    <h3>Customers <span class="n">3</span></h3>
+    <div class="grid">
+      <div class="card">
+        <b>Members</b>
+        <p>Who trains here, and what they pay. Everything about a member in one record.</p>
+        <ul>
+          <li>Name, email, phone</li>
+          <li>Emergency contact and medical notes</li>
+          <li>Plan, status, start date</li>
+          <li>Next payment due, amount and period</li>
+          <li>Full payment history with method and reference</li>
+          <li>Private notes only you can see</li>
+          <li>Set a member's password without email</li>
+        </ul>
+      </div>
+      <div class="card">
+        <b>Enquiries</b>
+        <p>Every message sent through the contact form. Reply straight from here by WhatsApp or email, mark as contacted, and track which enquiries became members.</p>
+      </div>
+      <div class="card">
+        <b>Bookings</b>
+        <p>Class and event booking requests, with the same reply-and-track tools.</p>
+      </div>
+    </div>
+
+    <h3>Settings <span class="n">6</span></h3>
+    <div class="grid">
+      <div class="card"><b>Business Information</b><p>Name, logo, brand colours, fonts, corner radius and the booking app you use.</p></div>
+      <div class="card"><b>Contact Details</b><p>Phone numbers, WhatsApp, email, physical address, the embedded map and your Google rating.</p></div>
+      <div class="card"><b>Trading Hours</b><p>When your doors are open, day by day, including closed days and per-day notes.</p></div>
+      <div class="card"><b>Social Media</b><p>Instagram, Facebook, TikTok and YouTube links, and the Instagram strip on the site.</p></div>
+      <div class="card"><b>SEO</b><p>How each of the fifteen pages appears in Google — title, description, keywords and social preview image, scored as you write them.</p></div>
+      <div class="card"><b>Website Settings</b><p>The navigation menu, the footer, the announcement banner across the top, and the privacy and terms pages.</p></div>
+    </div>
+
+    <h3>System <span class="n">3</span></h3>
+    <div class="grid">
+      <div class="card"><b>Users</b><p>Who can edit this website. Add and remove owners, and change your own password.</p></div>
+      <div class="card"><b>Activity Log</b><p>Every change, in order, with who made it and when.</p></div>
+      <div class="card"><b>Database</b><p>Connection status, sync health, row counts per table, and export a full backup of your content at any time.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">Part three</span>
+      <h2>The member portal <em>— 10 screens</em></h2>
+      <p>The same application, a different set of screens. Members sign themselves up on the website, then sign in here. They see everything happening at the box, and their own membership — and nothing else.</p>
+    </div>
+
+    <h3>My account <span class="n">1</span></h3>
+    <div class="grid">
+      <div class="card">
+        <b>My Membership</b>
+        <p>Their plan and their payments.</p>
+        <ul>
+          <li>Which package they are on, and what it costs</li>
+          <li>Status — active, pending, paused or cancelled</li>
+          <li>When their next payment is due</li>
+          <li>Every payment they have made</li>
+          <li>Their own contact and emergency details, editable</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>The box <span class="n">9</span></h3>
+    <div class="grid">
+      <div class="card"><b>Timetable <span class="tally">36</span></b><p>The weekly class board, exactly as it appears on the website.</p></div>
+      <div class="card"><b>Classes <span class="tally">5</span></b><p>What the box runs, with difficulty and duration.</p></div>
+      <div class="card"><b>Events <span class="tally">5</span></b><p>What is coming up — competitions, open days and community days.</p></div>
+      <div class="card"><b>Membership Plans <span class="tally">5</span></b><p>Every package and what it costs, with their own plan marked.</p></div>
+      <div class="card"><b>Trading Hours</b><p>When the box is open, and where to find it.</p></div>
+      <div class="card"><b>Gallery <span class="tally">23</span></b><p>Inside the box.</p></div>
+      <div class="card"><b>News <span class="tally">5</span></b><p>Articles from the box.</p></div>
+      <div class="card"><b>Coaches <span class="tally">3</span></b><p>Who takes your classes.</p></div>
+      <div class="card"><b>Questions <span class="tally">16</span></b><p>The things people ask.</p></div>
+    </div>
+
+    <div class="done">
+      <span class="tag">Verified</span>
+      <p>Member isolation is tested against the live database, not assumed. A signed-in member is served zero enquiries, only their own member record, and any attempt to write to a content table is refused by Postgres itself.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">Underneath</span>
+      <h2>What holds it <em>together</em></h2>
+      <p>Nineteen tables and thirteen public views in Supabase, a hosted PostgreSQL database with automatic backups.</p>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr><th>What</th><th>How it works</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Content</td><td>Thirteen read-only views serve the website. They hide anything switched off, unpublished, or outside its date window — so turning something off in the portal removes it from the site everywhere at once.</td></tr>
+          <tr><td>Who can edit</td><td>An owner allowlist in the database. A login alone changes nothing; every write checks that list.</td></tr>
+          <tr><td>Member privacy</td><td>Row-level security scoped to the signed-in person. Members can update their own contact details through a single controlled route — they cannot change their own plan, status or payments.</td></tr>
+          <tr><td>Enquiries</td><td>The public may submit, and only owners may read. Nobody can read the inbox from the website.</td></tr>
+          <tr><td>Keys</td><td>The website carries a publishable key, which is public by design and can do nothing on its own. The administrative key is never in the source — the build refuses to run if it finds one.</td></tr>
+          <tr><td>Speed</td><td>Static HTML with no framework and no build step in the browser. Photographs load as they come into view.</td></tr>
+          <tr><td>Search</td><td>Every page carries its own title, description, social preview and structured data. Classes, events, FAQs and the business itself are marked up so Google can read them properly.</td></tr>
+          <tr><td>Without JavaScript</td><td>The full text of every page still renders — for crawlers, screen readers and anybody with scripts blocked.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">Before the client sees it</span>
+      <h2>Four things <em>still open</em></h2>
+      <p>Everything technical is finished and verified. What is left is content only — and two of these are visible on the public site right now.</p>
+    </div>
+
+    <div class="note">
+      <span class="tag">Live now</span>
+      <div>
+        <p><b>A class called "test" and a coach called "test" are on the public website.</b> Both were created while trying the portal, and both appear first in their lists — the test class is the first card on the Classes page.</p>
+        <p>Portal → <b>Classes</b> → test → Delete, and Portal → <b>Coaches</b> → test → Delete. Ten seconds each.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <span class="tag">Placeholder</span>
+      <div>
+        <p><b>Your second coach is still called "Class Coach".</b> Two of the Google reviews on the site name her — <em>"the coaches, Deborah and Izell, are amazing"</em>. A placeholder where the members already have a name is the weakest thing on the page.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <span class="tag">Blank fields</span>
+      <div>
+        <p><b>Google rating and review count</b> (Contact) · <b>Facebook and TikTok</b> (Social Media) · <b>Itensity booking URL</b> (Business Information) · <b>certifications for both coaches</b> (Coaches).</p>
+        <p>Each one hides itself cleanly while empty, so nothing looks broken — but the trust strip and the booking buttons stay switched off until they are filled in.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <span class="tag">Housekeeping</span>
+      <div>
+        <p><b>Two test logins remain</b> under Authentication → Users in Supabase. Their member records are already gone; only the sign-ins are left, and they are invisible from outside.</p>
+      </div>
+    </div>
+
+    <div class="done">
+      <span class="tag">Not blocking</span>
+      <p><b>The domain.</b> <code>crossfitindefinite.co.za</code> is not registered yet. The site is fully live on the link at the top of this page, and the day the domain points here it lands on the website — the portal detects the change and switches its own links over by itself.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><b>CrossFit Indefinite</b> · 7 Corridor Hill Crossing, Langa Crescent, Ben Fleur, eMalahleni, Mpumalanga</p>
+    <p>Website: 15 pages, no problems found. Portal: 26 owner screens and 10 member screens, no problems found. Verified against the live database.</p>
+  </div>
+</footer>
+
+</body>
+</html>
